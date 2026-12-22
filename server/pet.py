@@ -443,6 +443,12 @@ class Pet:
         now = time.time() if now is None else now
         return bool(self.w) and now - max(self.w.last_combat, self.last_fight) < ITEMS['out_of_combat_sec']
 
+    def can_dock(self, now=None):
+        """Whether the player can put the P.E.T. away: not in combat, except in passive mode when the P.E.T. itself neither fired nor was hit
+        within out_of_combat_sec (the ship's own fight does not count then; the window is an adaptation)."""
+        now = time.time() if now is None else now
+        return not self.in_fight(now) or (self.d.get('gear') == PASSIVE and now - self.last_fight >= ITEMS['out_of_combat_sec'])
+
     def heat_mods(self):
         """HEAT bonuses to the ship (player_profile.mods): only while the P.E.T. is in space; the HP bonus to the P.E.T. itself (hp_max). That of the
         G-BC1/G-BH1 marker while within the ship's range."""
@@ -750,7 +756,7 @@ class Pet:
                 self.launch()
                 if self.active:
                     self.send([legacy('0|A|STM|msg_pet_activated')])     # at the player's request (not on a map change)
-            elif (kind == DEACTIVATE or kind == TOGGLE) and self.in_fight():
+            elif (kind == DEACTIVATE or kind == TOGGLE) and not self.can_dock():
                 self.send([legacy('0|A|STM|msg_pet_in_combat')])     # forum 127074: cannot be turned off in combat (possible when passive and undamaged)
             elif kind == DEACTIVATE or kind == TOGGLE:
                 self.deactivate(msg='msg_pet_deactivated')
@@ -1685,6 +1691,7 @@ class Pet:
             d['shield'] -= to_shield
             d['hp'] = max(0, d['hp'] - (dmg - to_shield))
             self.p.dirty = True
+        self.last_fight = time.time()            # a hit like any other: a passive P.E.T. is not put away right after it (can_dock)
         self.w.send([('AttackHitCommand', dict(attackType=mod('AttackTypeModule', attackTypeValue=1), attackerId=self.w.hid,
                                                victimId=self.pid, victimHitpoints=int(d['hp']), victimShield=int(d['shield']),
                                                victimNanoHull=0, damage=dmg, skilled=False, strike=False, cannonType=0)),
