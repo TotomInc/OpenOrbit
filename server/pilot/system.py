@@ -130,8 +130,7 @@ class Pilot:
             orig = world.on_move
 
             def on_move(f, _orig=orig, _w=world):
-                self.client_move(_w, f)
-                return _orig(f)
+                return _orig(dict(f, ordered=True) if self.client_move(_w, f) else f)
             world.on_move = on_move
             world.later(STEP, lambda: self.loop(world))
         return []
@@ -224,18 +223,21 @@ class Pilot:
         world.later(STEP, lambda: self.loop(world))
 
     def client_move(self, world, f):
-        """A MoveRequest arrived (under no lock; the world takes its own)."""
+        """A MoveRequest arrived (under no lock; the world takes its own) -> whether it answers one of the bot's orders."""
         if not self.running or world is not self.world or self.act is None:
-            return
+            return False
         now = time.time()
         tx, ty = f.get('targetX', 0), f.get('targetY', 0)
         if self.act.ours(tx, ty, now):
-            return
+            return True
+        if world.wall_way.answered(f, now):
+            return False                            # the ship follows the way to the player's last click (wall_way.py): no new click
         if math.hypot(tx - f.get('positionX', tx), ty - f.get('positionY', ty)) <= A.base.OWN_MOVE_DIST:
-            return                                  # the client stops where it stands after a jump: not the player's click
+            return False                            # the client stops where it stands after a jump: not the player's click
         self.pause_until = now + self.cfg['pause_sec']
         if self.cfg['pause_sec']:
             self.log('   auto mode: paused (manual move)')
+        return False
 
     def start(self, now):
         self.running = True

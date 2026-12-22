@@ -46,6 +46,7 @@ import shared_maps as OH
 import skill_tree as SKL
 import player_combat as PVP
 import player_profile as PF
+import wall_way as WW
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CFG = DATA.load('npc.json')
@@ -414,6 +415,7 @@ class World:
         k = self.p.d['position']
         self.hero = Mover(k['x'], k['y'])
         self._effect_destination = None        # pending flight target while a zero-speed effect lasts
+        self.wall_way = WW.WallWay(self)       # the way around walls to the player's click (wall_way.py)
         self.target = None
         self.last_target = None        # the target that just died: the killing hit's number still shows (hit_shown)
         self.attacking = False
@@ -1980,11 +1982,16 @@ class World:
             speed = self.p.d['ship'].get('speed', 300)
             x, y = f['targetX'], f['targetY']
             if speed <= 0:
+                self.wall_way.stop()
                 self._effect_destination = (x, y)          # while standing, a new request replaces the old pending target
                 x, y = self.hero_pos(now)
                 self.hero = Mover(x, y)
                 ms = 0
             else:
+                x, y = self.wall_way.steer(f, now)         # a click behind a wall: to the first corner of the way around it
+                if (x, y) != (f['targetX'], f['targetY']):
+                    self.p.d['position'].update(x=x, y=y)
+                    self.p.dirty = True
                 ms = self.hero.go(x, y, speed, now, start=(f['positionX'], f['positionY']))
             if self.shared:                 # the players who see it (shared map)
                 self.shared.movement(self, x, y, ms)
@@ -4703,6 +4710,7 @@ class World:
             self.collect_tick(now)
         if self.opening:
             self.booty_tick(now)
+        self.wall_way.tick(now)
         if not self.jumping:
             self.check_gates(now)
             self.check_assets(now)

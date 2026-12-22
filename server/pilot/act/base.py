@@ -276,6 +276,7 @@ class Base:
         if self.mode == 'server' and speed <= 0:
             return False
         self.last_move = now
+        w.wall_way.stop()                             # the way to the player's last click (wall_way.py) is over
         self.sent = [s for s in self.sent if now - s[2] < OWN_MOVE_SEC][-4:] + [(x, y, now)]
         if self.mode == 'server':
             ms = w.hero.go(x, y, speed, now)
