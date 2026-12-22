@@ -261,6 +261,9 @@ SILENT = {'TrackVariableRequest',
 # every second (103 times in 10 minutes in the user's 2D session; H82). It has no reply; it advances hidden achievements (E6).
 UNLOGGED = ('MoveRequest', 'KeepAlive', 'AttackRocketRequest', 'EggTriggerRequest')
 EGG_TYPES = ('MINIMAP_PING', 'GOING_ROUND_THE_MAP', 'GALAXY_GATE_FIREWORK', 'RAINBOW_LASER')     # the client's EggTriggerType
+# Before the reply to an accept or cancel: the client draws the quest list again and would jump to its top; the plugin keeps the player's
+# place (panel/plugin/QuestScroll.cs)
+QUEST_KEEP = legacy('0|OOQ|keep')
 CHAT = None                # local chat server (chat.py; main starts it, port 7771)
 SESSIONS = set()            # sessions whose player is known (several on the friend server; multiplayer.py)
 CONTROL = '--control' in sys.argv        # live test control channel (control.py): message trace and injection
@@ -1135,11 +1138,12 @@ class Session:
                 # a quest can only be taken next to the quest giver (Mission Control); the client's text "Fly to Mission Control to see if
                 # there are any missions for you."
                 log('   quest not taken: far from the quest giver (%s)' % f.get('questId'))
-                self.send([legacy('0|A|STM|msg_maybe_quest_at_nyx'), self.quest.list_cmd()], 'quest: far away')
+                self.send([QUEST_KEEP, legacy('0|A|STM|msg_maybe_quest_at_nyx'), self.quest.list_cmd()], 'quest: far away')
             else:
-                self.send(self.quest.accept(f.get('questId')) + self.quest_state_events(), 'quest: accept')
+                self.send([QUEST_KEEP] + self.quest.accept(f.get('questId')) + self.quest_state_events(), 'quest: accept')
         elif name == 'QuestCancelRequest':
-            self.send(self.quest.cancel(f.get('questId')), 'quest: cancel')
+            msgs = self.quest.cancel(f.get('questId'))
+            self.send([QUEST_KEEP] + msgs if msgs else [], 'quest: cancel')
         elif name == 'QuestInfoRequest':
             self.send(self.quest.info(f.get('questId')), quiet=True)
         elif name == 'QuestPrivilegeRequest':

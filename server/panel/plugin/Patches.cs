@@ -58,6 +58,12 @@ public class Plugin : BasePlugin
         });
         Apply("gemi motor izi", () => ShipTrail.Apply(h));
         Apply("görev metinleri", () => QuestTexts.Apply(h));
+        Apply("quest list place", () =>
+        {
+            QuestScroll.Log = Log;
+            QuestScroll.Apply(h);
+            AddComponent<QuestScrollWatcher>();
+        });
         Apply("pilot points past 50", () => ResearchPoints.Apply(h));
         Apply("eski yükseltme sistemi", () =>
         {

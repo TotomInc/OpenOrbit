@@ -72,6 +72,14 @@ def updates(sock, i):
             for f in sock.all(i, 'QuestConditionUpdateCommand')]
 
 
+def keeps_place(sock, i):
+    """The plugin's line that keeps the quest window's place (QuestScroll.cs) comes once, before the messages that redraw the list."""
+    msgs = [(n, f.get('message')) for t, n, f in sock.msgs[i:]]
+    at = [k for k, m in enumerate(msgs) if m == ('LegacyModule', '0|OOQ|keep')]
+    redraw = [k for k, m in enumerate(msgs) if m[0] in ('QuestInitializationCommand', 'QuestCancelledCommand', 'QuestListCommand')]
+    return len(at) == 1 and bool(redraw) and at[0] < redraw[0]
+
+
 def main():
     seed = game.TEMPLATE.entry.get('seed')
     pr = Profile(seed, os.path.join(TMP, 'profile.json'))
@@ -129,6 +137,7 @@ def main():
         assert d['id'] == 20001 and [(r['lootId'], r['amount']) for r in d['rewards']][1] == ('currency_credits', 12000)
         i = len(sock.msgs)
         req('QuestAcceptRequest', questId=20001)
+        assert keeps_place(sock, i)
         q = sock.first(i, 'QuestInitializationCommand')['quest']
         conds = {c['id']: c['state'] for c in G.conditions(q['rootCase'])}
         assert conds[2000102]['active'] and conds[2000103]['active'] and not conds[2000104]['active'], conds
@@ -182,7 +191,10 @@ def main():
         i = len(sock.msgs)
         req('QuestCancelRequest', questId=20003)
         assert [f['uid'] for f in sock.all(i, 'RemoveMinimapMark')] == ['quest_20003_1'] and sock.first(i, 'QuestCancelledCommand') == {'id': 20003}
-        assert status(sock.last(i, 'QuestListCommand'), 20003)[0] == G.NOT_STARTED
+        assert status(sock.last(i, 'QuestListCommand'), 20003)[0] == G.NOT_STARTED and keeps_place(sock, i)
+        i = len(sock.msgs)
+        req('QuestCancelRequest', questId=20003)                                             # not active any more: nothing to redraw
+        assert not sock.all(i, 'QuestListCommand') and '0|OOQ|keep' not in [f['message'] for f in sock.all(i, 'LegacyModule')]
 
         # map condition (ON_MAP: "own X-3" -> 2-3 for EIC) and map visit, PvP
         g = s.quest
@@ -223,7 +235,7 @@ def main():
         i = len(sock.msgs)
         req('QuestAcceptRequest', questId=extra.pop(0))
         # (the world's per-second position tick may interleave the update of "stay" conditions: only the accept reply is looked at)
-        assert len(pr.d['quests']['active']) == 5 and sock.names(i).count('QuestListCommand') == 1 and             'QuestInitializationCommand' not in sock.names(i)
+        assert len(pr.d['quests']['active']) == 5 and keeps_place(sock, i) and sock.names(i).count('QuestListCommand') == 1 and             'QuestInitializationCommand' not in sock.names(i)
         assert sock.last(i, 'QuestListCommand')['maxQuests'] == 0
         # cancelling frees a slot
         i = len(sock.msgs)
