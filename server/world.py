@@ -308,8 +308,13 @@ def extra_count(spec, chance=1.0):
     return int(spec)
 
 
-def rand_hash():
-    return ''.join(random.choice(string.ascii_lowercase + string.digits) for _ in range(random.randint(4, 6)))
+# The start of a box's and an ore's hash: the client's unit does not say which it is, the plugin reads it here to rank overlapping
+# clicks (panel/plugin/ClickTarget.cs; both files must agree).
+BOX_HASH, ORE_HASH = 'box-', 'ore-'
+
+
+def rand_hash(kind):
+    return kind + ''.join(random.choice(string.ascii_lowercase + string.digits) for _ in range(random.randint(4, 6)))
 
 
 # saving the map state: the session's world (keep_state) holds the aliens, boxes, ores and pending respawns here after leaving the map;
@@ -1231,9 +1236,9 @@ class World:
     def drop_box(self, kind, x, y, content, life, owner=None, owner_tag=None):
         """owner: the box belongs only to this hero (loot that drops for everyone in a group; other players do not see it and cannot collect it). owner_tag: the cargo box's
         owner ('h', hero) or ('b', bot): others see it blue, and if they collect it they lose honor if from the same company (cargo_penalty)."""
-        h = rand_hash()
+        h = rand_hash(BOX_HASH)
         while h in self.boxes or h in self.ores:           # one hash space on the client (RemoveCollectableCommand, seen_items)
-            h = rand_hash()
+            h = rand_hash(BOX_HASH)
         self.boxes[h] = dict(tip=kind, x=int(x), y=int(y), contents=content, end_time=time.time() + life if life else None)
         if owner is not None:
             self.boxes[h]['owner'] = owner
@@ -1590,9 +1595,9 @@ class World:
         return self.random_spot()
 
     def add_ore(self, t, announce=True):
-        h = rand_hash()
+        h = rand_hash(ORE_HASH)
         while h in self.ores or h in self.boxes:
-            h = rand_hash()
+            h = rand_hash(ORE_HASH)
         x, y = self.ore_spot()
         self.ores[h] = dict(tip=t, x=x, y=y)
         if announce:

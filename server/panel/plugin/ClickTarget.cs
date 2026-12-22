@@ -2,9 +2,11 @@
 // (OperaComponentSystem.Update in 3D, Opera2DComponentSystem.GetMouseLeftButtonDown in 2D); game.xml's clickPriority is read but never used.
 // A Battleray (click radius 100) hides its Interceptors (30), and the player's own P.E.T. beside the ship takes clicks meant for aliens.
 // On the frame of a click the colliders that should lose are switched off while the client looks for its target:
-//   - the player's own P.E.T. loses to any other unit or box; another player's P.E.T. loses to ships;
-//   - among ships the smallest click radius wins.
-// A unit that is alone under the cursor is selected as before, the own P.E.T. too. The order against boxes and station modules is the client's.
+//   - ships (aliens, players) win over everything below; among ships the smallest click radius wins;
+//   - then another player's P.E.T., then boxes (bonus, cargo, Assembly drops), then the player's own P.E.T., last the map's ores
+//     (player report: a cargo box or a resource behind a Cubikon took the clicks meant for the Cubikon).
+// The server names boxes and ores by the start of their hash (world.py BOX_HASH, ORE_HASH). Any other unit (station module, beacon ...)
+// has no rank: in front it keeps the click, only the own P.E.T. loses to it. A unit that is alone under the cursor is selected as before.
 using System;
 using System.Collections.Generic;
 using DarkOrbit;
@@ -16,6 +18,8 @@ namespace OpenOrbit;
 static class ClickTarget
 {
     internal static BepInEx.Logging.ManualLogSource Log;
+    const string BoxHash = "box-", OreHash = "ore-";       // world.py BOX_HASH, ORE_HASH
+    const int NoRank = -1, Ship = 0, OtherPet = 1, Box = 2, OwnPet = 3, Ore = 4;     // the lowest rank wins
     static readonly List<Collider> off = new();
     static readonly List<Collider2D> off2D = new();
     static bool stopped;                                   // after an error, for this session only: the client's own choice
@@ -83,19 +87,32 @@ static class ClickTarget
         foreach (var (o, _, disable) in hits)
         {
             var u = units.Get(o.GetComponent<UnitInfoBind>().unitId);
-            int rank = u == null || !u.IsShip() ? -1 : !u.IsPet() ? 0
-                : u.GetComponent<InfoComponent>().UnitInfo.TryCast<PetInfo>()?.OwnerID == Hero.UserId ? 2 : 1;
-            rows.Add((rank, rank < 0 ? 0 : u.Config.ClickRadius, disable));
+            int rank = Rank(u);
+            rows.Add((rank, rank is Ship or OtherPet or OwnPet ? u.Config.ClickRadius : 0, disable));
         }
-        int best = rows.FindIndex(r => r.rank != 2);       // what the client would take without the own P.E.T.
+        int best = rows.FindIndex(r => r.rank != OwnPet);  // what the client would take without the own P.E.T.
         if (best < 0)
             return;
-        if (rows[best].rank >= 0)
+        if (rows[best].rank != NoRank)
+        {
+            best = rows.FindIndex(r => r.rank != NoRank);
             for (int i = best + 1; i < rows.Count; i++)
-                if (rows[i].rank >= 0 && (rows[i].rank, rows[i].radius).CompareTo((rows[best].rank, rows[best].radius)) < 0)
+                if (rows[i].rank != NoRank && (rows[i].rank, rows[i].radius).CompareTo((rows[best].rank, rows[best].radius)) < 0)
                     best = i;
+        }
         for (int i = 0; i < best; i++)
             rows[i].disable();
+    }
+
+    static int Rank(Unit u)
+    {
+        if (u == null)
+            return NoRank;
+        if (u.IsShip())
+            return !u.IsPet() ? Ship : u.GetComponent<InfoComponent>().UnitInfo.TryCast<PetInfo>()?.OwnerID == Hero.UserId ? OwnPet : OtherPet;
+        string hash = u.Hash;
+        return hash == null ? NoRank : hash.StartsWith(BoxHash, StringComparison.Ordinal) ? Box
+            : hash.StartsWith(OreHash, StringComparison.Ordinal) ? Ore : NoRank;
     }
 
     static void Restore()

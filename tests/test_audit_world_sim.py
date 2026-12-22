@@ -1,6 +1,7 @@
 """Audit 2026-11-22 S2 (world simulation): range markers, attack highlight, step isolation, stop inside a step, boxes, rewards."""
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -211,10 +212,23 @@ class Boxes(Base):
         self.w.ores['abcd'] = dict(tip=1, x=1, y=1)
         hashes = iter(['abcd', 'efgh'])
         orig = W.rand_hash
-        W.rand_hash = lambda: next(hashes)
+        W.rand_hash = lambda kind: next(hashes)
         self.addCleanup(setattr, W, 'rand_hash', orig)
         h = self.w.drop_box('BONUS_BOX', 10, 10, ('credits', 1), None)
         self.assertEqual(h, 'efgh')
+
+    def test_the_client_can_tell_boxes_from_ores(self):
+        """The plugin ranks overlapping clicks by the start of the hash the client gets (ClickTarget.cs: boxes above ores)."""
+        x, y = self.w.hero_pos(time.time())
+        self.w.drop_box('FROM_SHIP', x, y, ('credits', 1), None)
+        self.w.ore_spot = lambda: (int(x), int(y))
+        self.w.add_ore(1)
+        hashes = {m[0]: m[1]['hash'] for m in self.sent if m[0] in ('AddBoxCommand', 'AddOreCommand')}
+        source = (Path(W.__file__).parent / 'panel' / 'plugin' / 'ClickTarget.cs').read_text(encoding='utf-8')
+        box, ore = re.search(r'BoxHash = "(.+?)", OreHash = "(.+?)"', source).groups()
+        self.assertNotEqual(box, ore)
+        self.assertTrue(hashes['AddBoxCommand'].startswith(box), hashes)
+        self.assertTrue(hashes['AddOreCommand'].startswith(ore), hashes)
 
 
 if __name__ == '__main__':
