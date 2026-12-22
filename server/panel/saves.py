@@ -311,11 +311,11 @@ class Saves:
         return out
 
     # ------------------------------------------------------------ new, name, copy, delete
-    def run_tool(self, *args, tool='profile_tool.py', env=None):
+    def run_tool(self, *args, tool='profile_tool.py', env=None, timeout=120):
         """Run profile_tool.py (or save_editor.py) in a separate process -> the output's JSON."""
         kw = {'creationflags': 0x08000000} if os.name == 'nt' else {}         # CREATE_NO_WINDOW
         r = subprocess.run([self.python, '-I', os.path.join(PANEL_DIR, tool)] + list(args), capture_output=True,
-                           text=True, encoding='utf8', timeout=120, env=env, **kw)
+                           text=True, encoding='utf8', timeout=timeout, env=env, **kw)
         try:
             out = json.loads(r.stdout.strip().splitlines()[-1])
         except (ValueError, IndexError):
@@ -533,6 +533,26 @@ class Saves:
             _write_json(os.path.join(dst, 'slot.json'), {'name': label[:60], 'created': time.strftime('%Y-%m-%d %H:%M:%S'),
                                                           'not': _('Imported: %s', os.path.basename(path))})
             return sid
+
+    def import_capture(self, path):
+        """A network recording of the player's own official session (capture_import.py) -> {'id': the new slot, 'pilot', 'ships', ..., 'notes'}."""
+        if not os.path.isfile(path):
+            raise SaveError(_('File not found.'))
+        with self.lock:                              # the tool can take minutes: the lock only covers reserving the folder
+            sid = self.new_id(os.path.splitext(os.path.basename(path))[0])
+            dst = os.path.join(self.root, sid)
+            os.makedirs(os.path.join(dst, 'backups'))
+        try:
+            r = self.run_tool(path, os.path.join(dst, 'profile.json'), tool='capture_import.py', timeout=1800)
+            _write_json(os.path.join(dst, 'slot.json'), {'name': _('%s (imported)', r['pilot'])[:60], 'created': time.strftime('%Y-%m-%d %H:%M:%S'),
+                                                          'not': _('Imported: %s', os.path.basename(path))})
+        except subprocess.TimeoutExpired:
+            shutil.rmtree(dst, ignore_errors=True)
+            raise SaveError(_('The recording is too long to import.'))
+        except Exception:
+            shutil.rmtree(dst, ignore_errors=True)
+            raise
+        return dict({k: r[k] for k in ('pilot', 'level', 'ships', 'drones', 'items', 'pet')}, id=sid, notes=[_(n[0], *n[1:]) for n in r['notes']])
 
     # ------------------------------------------------------------ character editor (draft)
     def draft(self, slot):

@@ -2356,6 +2356,11 @@ def h_post(path, b):
         if not src:
             return {'cancelled': True}
         return {'id': SAV.import_file(src)}
+    if path == '/api/saves/import_capture':          # a recording of the player's own official session (capture_import.py; no network access)
+        src = dialog('ac', title=_('Import from the official game'), filetypes=[(_('Network recording'), '*.pcapng *.pcap *.cap'), (_('All files'), '*.*')])
+        if not src:
+            return {'cancelled': True}
+        return SAV.import_capture(src)
     # ---- character editor (draft: Save writes to the profile, Cancel discards)
     if path == '/api/editor/apply':
         return SAV.editor_apply(slot_arg(b), b.get('ops'))

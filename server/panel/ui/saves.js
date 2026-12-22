@@ -69,6 +69,7 @@ async function renderSaves() {
   const tools = h('div', { class: 'row wrap' },
     btn(T('New save'), () => newSaveModal(), 'primary', 'plus'),
     btn(T('Import…'), () => act(() => api('/api/saves/import', {}), x => x.cancelled ? T('Cancelled.') : T('Save imported.')).then(() => renderSaves()), '', 'upload'),
+    btn(T('From the official game…'), () => captureModal(), '', 'download'),
     h('span', { class: 'spacer' }),
     r.entries.length ? h('span', { class: 'small muted' }, T('{0} saves', r.entries.length)) : null,
     btn(T('Saves folder'), () => act(() => api('/api/open_folder', { what: 'saves' })), 'ghost', 'folder'));
@@ -78,6 +79,28 @@ async function renderSaves() {
     others.length ? h('div', { class: 'section-title' }, T('Other saves ({0})', others.length)) : null,
     others.length ? h('div', { class: 'se-cards' }, others.map(saveCard)) : null,
     trash(r.trash)));
+}
+
+// a save from a network recording of the player's own official session (capture_import.py): the steps, then what came in and what is missing
+function captureModal() {
+  const m = modal({ title: T('Import from the official game'), body: [
+    h('p', { class: 'desc' }, T('Builds a save from a network recording of your own official game. You log in with the official client as usual: the panel never asks for your password and connects to nothing.')),
+    h('ol', null,
+      h('li', null, T('Start recording with Wireshark on your internet connection, then open the official client, log in and press START.')),
+      h('li', null, T('When your ship is on the map, open the hangar and the equipment of each ship.')),
+      h('li', null, T('Open the skill tree and the Skylab once.')),
+      h('li', null, T('Stop recording, save it as .pcapng and choose the file here.'))),
+    h('p', { class: 'small muted' }, T('The recording contains your login session: do not share it, and delete it after the import. Quests, achievements, Galaxy Gates, clan and events are not imported.'))],
+    foot: [btn(T('Cancel'), () => m.close(), 'ghost'), btn(T('Choose recording…'), async () => {
+      const r = await act(() => api('/api/saves/import_capture', {}), x => x.cancelled ? T('Cancelled.') : T('Save imported.'));
+      if (!r || r.cancelled) return;
+      m.close(); renderSaves(); captureResult(r);
+    }, 'primary', 'upload')] });
+}
+function captureResult(r) {
+  const m = modal({ title: r.pilot, foot: [btn(T('OK'), () => m.close(), 'primary')], body: [
+    h('p', null, T('Level {0} · {1} ships · {2} drones · {3} items', r.level, r.ships, r.drones, r.items)),
+    r.notes.length ? h('ul', null, r.notes.map(n => h('li', null, n))) : null] });
 }
 
 // the shared "More" menu of the save cards (extra client, name, note, copy, export, folder, delete)
