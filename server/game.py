@@ -1168,7 +1168,7 @@ class Session:
         elif name == 'AchievementListRequest':
             self.send(self.achievement.request(f), 'achievements')
         elif name == 'SkillTreeListRequest':
-            self.send([self.skill.list_cmd()], 'skill tree')
+            self.send(self.skill.list_msgs(), 'skill tree')
         elif name == 'ConvertResearchPointsRequest':
             self.send(self.skill.convert(), 'skill tree: pilot points')
         elif name == 'UpLevelSkillTreeRequest':

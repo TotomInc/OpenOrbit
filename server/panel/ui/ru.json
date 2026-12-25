@@ -3718,6 +3718,11 @@
 "Shield penetration": "Пробивание щита",
 "Ship data is corrupt.": "Данные корабля повреждены.",
 "Ship: {0}": "Корабль: {0}",
+"Pilot point price increase": "Рост цены очков пилота",
+"How much more log disks each pilot point (skill tree) costs than the one before it (game value 10%: 30, 33, 36 …). 0%: every point costs 30 log disks.": "На сколько больше лог-дисков стоит каждое очко пилота (дерево навыков) по сравнению с предыдущим (в игре 10%: 30, 33, 36 …). 0%: каждое очко стоит 30 лог-дисков.",
+"Extra skill levels": "Дополнительные уровни навыков",
+"Levels added on top of the highest level of every skill in the skill tree (game value 0). Each one adds the bonus of the skill's first level and costs one pilot point, credits and Seprom, rising like the levels before it. Raise the pilot points too if you want to fill them all.": "Уровни сверх максимального для каждого навыка в дереве навыков (в игре 0). Каждый добавляет бонус первого уровня навыка и стоит одно очко пилота, а также кредиты и Seprom, которые растут так же, как на предыдущих уровнях. Увеличьте и число очков пилота, если хотите заполнить все.",
 "No crafting limits": "Без лимитов производства",
-"Recipes that can be built only once or a few times per day or event (event items) can be built again and again, and their materials no longer grow with every build. Ships, designs and other unique items you already own still cannot be built twice.": "Рецепты, которые можно изготовить только один раз или несколько раз за день или событие (предметы событий), можно изготавливать снова и снова, и их материалы больше не растут с каждым производством. Корабли, дизайны и другие уникальные предметы, которые у вас уже есть, по-прежнему нельзя изготовить дважды."
+"Recipes that can be built only once or a few times per day or event (event items) can be built again and again, and their materials no longer grow with every build. Ships, designs and other unique items you already own still cannot be built twice.": "Рецепты, которые можно изготовить только один раз или несколько раз за день или событие (предметы событий), можно изготавливать снова и снова, и их материалы больше не растут с каждым производством. Корабли, дизайны и другие уникальные предметы, которые у вас уже есть, по-прежнему нельзя изготовить дважды.",
+"levels": "ур."
 }

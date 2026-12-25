@@ -3718,6 +3718,11 @@
 "Shield penetration": "Pénétration de bouclier",
 "Ship data is corrupt.": "Les données du vaisseau sont corrompues.",
 "Ship: {0}": "Vaisseau : {0}",
+"Pilot point price increase": "Hausse du prix des points de pilote",
+"How much more log disks each pilot point (skill tree) costs than the one before it (game value 10%: 30, 33, 36 …). 0%: every point costs 30 log disks.": "Combien de disques de journal de plus chaque point de pilote (arbre de compétences) coûte par rapport au précédent (valeur du jeu : 10 % : 30, 33, 36 …). 0 % : chaque point coûte 30 disques de journal.",
+"Extra skill levels": "Niveaux de compétence supplémentaires",
+"Levels added on top of the highest level of every skill in the skill tree (game value 0). Each one adds the bonus of the skill's first level and costs one pilot point, credits and Seprom, rising like the levels before it. Raise the pilot points too if you want to fill them all.": "Niveaux ajoutés au niveau maximum de chaque compétence de l'arbre de compétences (valeur du jeu : 0). Chacun ajoute le bonus du premier niveau de la compétence et coûte un point de pilote, des crédits et du Seprom, qui augmentent comme aux niveaux précédents. Augmentez aussi les points de pilote si vous voulez tous les remplir.",
 "No crafting limits": "Aucune limite de fabrication",
-"Recipes that can be built only once or a few times per day or event (event items) can be built again and again, and their materials no longer grow with every build. Ships, designs and other unique items you already own still cannot be built twice.": "Les recettes qui ne peuvent être fabriquées qu'une fois ou quelques fois par jour ou par événement (objets d'événement) peuvent l'être autant de fois que voulu, et leurs matériaux n'augmentent plus à chaque fabrication. Les vaisseaux, designs et autres objets uniques que vous possédez déjà ne peuvent toujours pas être fabriqués deux fois."
+"Recipes that can be built only once or a few times per day or event (event items) can be built again and again, and their materials no longer grow with every build. Ships, designs and other unique items you already own still cannot be built twice.": "Les recettes qui ne peuvent être fabriquées qu'une fois ou quelques fois par jour ou par événement (objets d'événement) peuvent l'être autant de fois que voulu, et leurs matériaux n'augmentent plus à chaque fabrication. Les vaisseaux, designs et autres objets uniques que vous possédez déjà ne peuvent toujours pas être fabriqués deux fois.",
+"levels": "niveaux"
 }

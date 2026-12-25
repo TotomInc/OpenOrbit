@@ -7,9 +7,15 @@ ConvertResearchPointsCommand {required, success, researchPoints, logfiles}; UpLe
 Rules: log disks are converted to pilot points (wiki: 1st point 30, 2nd 33 … log disks); each level costs 1 point + credits + Seprom (tier 1:
 credits only; Seprom from cargo, any shortfall from the Skylab storage); prerequisites as in the client's tree. A reset gives the points back (credits and Seprom do not
 return), its price is uridium, doubling each time (wiki: 1,000, 2,000 …). Log disks are in the Galaxy Gate generator's counter (kapilar.log_disk).
+Settings (panel): skill_levels_extra adds levels on top of every skill's highest one (adaptation: each adds the bonus of the skill's first
+level; credits and Seprom go on rising by the first level's cost, as in the client's table). The client knows only its own levels, so the plugin
+is told about the extra ones before the skill list (client_levels). skill_cost_increase is the growth of the pilot points' log disk price: the
+game's table is 30 x 1.1^n, rounded.
 """
 import json, os
 import ranks as RT
+import settings as SET
+from legacy_protocol import legacy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 Y = json.load(open(os.path.join(HERE, 'data', 'skills.json'), encoding='utf8'))
@@ -27,8 +33,39 @@ def state(p):
     return p.d.setdefault('skills', {'level': {}, 'points': 0, 'converted': 0, 'resets': 0})
 
 
+def top_level(sid):
+    """The highest level the skill can reach: the client's, plus the panel's extra levels."""
+    return len(SKILLS[sid]['values']) + SET.get('skill_levels_extra')
+
+
 def level(p, sid):
-    return state(p)['level'].get(sid, 0)
+    """The level in effect. Levels past the top (the extra levels setting was lowered) stay in the save but do not count: the client has no
+    data for them."""
+    return min(state(p)['level'].get(sid, 0), top_level(sid))
+
+
+def value(sid, lv):
+    """The skill's bonus at a level; each extra level adds the first level's bonus (tier II: tier I's first, whose values it continues)."""
+    vals = SKILLS[sid]['values']
+    first = SKILLS[sid[:-1] + 'a' if sid.endswith('b') else sid]['values'][0]
+    return vals[min(lv, len(vals)) - 1] + max(0, lv - len(vals)) * first
+
+
+def level_cost(sid, lv):
+    """Price of a level (1 = the first) {credits, seprom, points}; the table rises by the first level's cost at every level, the extra levels too."""
+    cost = SKILLS[sid]['cost']
+    return cost[lv - 1] if lv <= len(cost) else dict(cost[0], credits=cost[0]['credits'] * lv, seprom=cost[0]['seprom'] * lv)
+
+
+def client_levels():
+    """The extra levels for the client plugin (SkillLevels.cs), sent before the skill list: '0|OOK|reset' puts the client's own levels back, then one
+    '0|OOK|set|<skill>|<bonus>:<credits>:<seprom>:<points>,...' per skill, one entry per extra level."""
+    out = [legacy('0|OOK|reset')]
+    if SET.get('skill_levels_extra'):
+        for sid, s in SKILLS.items():
+            rows = [(value(sid, lv), level_cost(sid, lv)) for lv in range(len(s['values']) + 1, top_level(sid) + 1)]
+            out.append(legacy('0|OOK|set|%s|%s' % (sid, ','.join('%d:%d:%d:%d' % (v, c['credits'], c['seprom'], c['points']) for v, c in rows))))
+    return out
 
 
 def maxed(p, sid):
@@ -46,13 +83,16 @@ def shield_cmd(p):
 
 def mods(p):
     """The skills' bonuses (added to profile.mods): percentages are ratios, Ship Hull is absolute HP. Tier II continues tier I (skilltree
-    successor; values are continuous: Ship Hull 5,000, 10,000 → 15,000, 25,000, 50,000): if II is open, I does not count."""
+    successor; values are continuous: Ship Hull 5,000, 10,000 → 15,000, 25,000, 50,000): if II is open, only the extra levels of I count."""
     out = {}
-    for sid, lv in state(p)['level'].items():
+    for sid in state(p)['level']:
         s = SKILLS.get(sid)
-        if not s or not lv or not s['effect'] or (sid.endswith('a') and level(p, sid[:-1] + 'b')):
+        lv = level(p, sid) if s else 0
+        if not lv or not s['effect']:
             continue
-        v = s['values'][lv - 1]
+        v = value(sid, lv)
+        if sid.endswith('a') and level(p, sid[:-1] + 'b'):
+            v = max(0, v - s['values'][-1])
         out[s['effect']] = out.get(s['effect'], 0) + (v if s['unit'] == 'absolute' else v / 100.0)
     return out
 
@@ -74,13 +114,14 @@ class Abilities:
 
     def required(self):
         """Log disks for the next pilot point; -1 at the cap. The game's cap is 50 points (its price table); the skill_points_max setting
-        (fork) raises it, the points past the table cost the table's last price."""
-        import settings as SET
+        (fork) raises it, the points past the table cost the table's last price. skill_cost_increase changes the growth per point (10% in the
+        table; 0: every point costs the first price)."""
         tbl = Y['log_disk']
         n = state(self.p)['converted']
         if n >= max(len(tbl), int(SET.get('skill_points_max') or len(tbl))):
             return -1
-        return tbl[min(n, len(tbl) - 1)]
+        n, pct = min(n, len(tbl) - 1), SET.get('skill_cost_increase')
+        return tbl[n] if pct == SET.DEFAULTS['skill_cost_increase'] else min(SET.I32, int(round(tbl[0] * (1 + pct / 100) ** n)))
 
     def reset_price(self):
         tbl, n = Y['resets'], state(self.p)['resets']
@@ -93,6 +134,10 @@ class Abilities:
         st = state(self.p)
         return ('SkillTreeListCommand', dict(resetPrice=self.reset_price(), list=self.info_list(), researchPoints=st['points'],
                                              resetCount=st['resets'], logFiles=self.logs(), required=self.required()))
+
+    def list_msgs(self):
+        """SkillTreeListRequest (the client sends it whenever the skill tree page opens): the extra levels, then the list."""
+        return client_levels() + [self.list_cmd()]
 
     def convert(self):
         """ConvertResearchPointsRequest: one pilot point if there are enough log disks."""
@@ -125,8 +170,8 @@ class Abilities:
         sid = str(f.get('id') or '')
         st = state(self.p)
         s = SKILLS.get(sid)
-        cur = level(self.p, sid)
-        cost = s['cost'][cur] if s and cur < len(s['values']) else None
+        cur = level(self.p, sid) if s else 0
+        cost = level_cost(sid, cur + 1) if s and cur < top_level(sid) else None
         why = ('no skill' if not s else 'top level' if cost is None else 'prerequisite' if not requirements_met(self.p, sid)
                else 'not enough points' if st['points'] < cost['points'] else 'not enough credits' if self.p.d['pilot'].get('credits', 0) < cost['credits']
                else 'not enough Seprom' if self.seprom() < cost['seprom'] else None)
@@ -161,7 +206,7 @@ class Abilities:
         """ResetSkillTreeRequest: all levels are reset, the spent points come back; the price is uridium, doubling each time."""
         st = state(self.p)
         price = self.reset_price()
-        spent = sum(sum(c['points'] for c in SKILLS[s]['cost'][:lv]) for s, lv in st['level'].items() if s in SKILLS)
+        spent = sum(level_cost(s, k)['points'] for s, lv in st['level'].items() if s in SKILLS for k in range(1, lv + 1))
         ok = spent > 0 and self.p.d['pilot'].get('uridium', 0) >= price
         if ok:
             with self.p.lock:

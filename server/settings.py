@@ -186,6 +186,11 @@ SCHEMA = [
     _c('ore_respawn', 'Ore respawn time', 'world', 'Time until a collected ore is replaced. Lower value: faster.', lo=0.01, hi=5.0, limit=100.0),
     _n('skill_points_max', 'Pilot points (most)', 'world', 'How many pilot points (skill tree) log disks can be turned into (game value 50). '
        'The points past 50 cost the last price, 3,202 log disks each.', lo=50, hi=200, default=50, limit=1000),
+    _n('skill_cost_increase', 'Pilot point price increase', 'world', 'How much more log disks each pilot point (skill tree) costs than the one before it (game value 10%: '
+       '30, 33, 36 …). 0%: every point costs 30 log disks.', lo=0, hi=50, default=10, unit='%', limit=100),
+    _n('skill_levels_extra', 'Extra skill levels', 'world', 'Levels added on top of the highest level of every skill in the skill tree (game value 0). Each one adds the '
+       "bonus of the skill's first level and costs one pilot point, credits and Seprom, rising like the levels before it. Raise the pilot points too if you want to "
+       'fill them all.', lo=0, hi=10, default=0, unit='levels', limit=45),
     _n('max_quests', 'Quests at the same time', 'world', 'How many quests you can run at the same time in the quest window (game value 5). When all slots are '
                                                          'taken, no new quest can be accepted until one is completed or cancelled. Lowering it does not '
                                                          'cancel running quests.', lo=1, hi=10, default=5, unit='quests', limit=100),

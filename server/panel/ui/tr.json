@@ -3718,6 +3718,11 @@
 "Shield penetration": "Kalkan delme",
 "Ship data is corrupt.": "Gemi verisi bozuk.",
 "Ship: {0}": "Gemi: {0}",
+"Pilot point price increase": "Pilot puanı fiyat artışı",
+"How much more log disks each pilot point (skill tree) costs than the one before it (game value 10%: 30, 33, 36 …). 0%: every point costs 30 log disks.": "Her pilot puanının (yetenek ağacı) bir öncekinden ne kadar daha fazla kayıt diskine mal olacağı (oyundaki değer %10: 30, 33, 36 …). %0: her puan 30 kayıt diski.",
+"Extra skill levels": "Ek yetenek seviyeleri",
+"Levels added on top of the highest level of every skill in the skill tree (game value 0). Each one adds the bonus of the skill's first level and costs one pilot point, credits and Seprom, rising like the levels before it. Raise the pilot points too if you want to fill them all.": "Yetenek ağacındaki her yeteneğin en yüksek seviyesine eklenen seviyeler (oyundaki değer 0). Her biri yeteneğin ilk seviyesinin bonusunu ekler; bir pilot puanına ve önceki seviyeler gibi artan kredi ve Seprom'a mal olur. Hepsini doldurmak istiyorsan pilot puanlarını da yükselt.",
 "No crafting limits": "Üretim sınırı yok",
-"Recipes that can be built only once or a few times per day or event (event items) can be built again and again, and their materials no longer grow with every build. Ships, designs and other unique items you already own still cannot be built twice.": "Yalnızca bir kez ya da günde veya etkinlikte birkaç kez üretilebilen tarifler (etkinlik eşyaları) tekrar tekrar üretilebilir ve malzemeleri artık her üretimde artmaz. Zaten sahip olduğun gemiler, tasarımlar ve diğer benzersiz eşyalar yine ikinci kez üretilemez."
+"Recipes that can be built only once or a few times per day or event (event items) can be built again and again, and their materials no longer grow with every build. Ships, designs and other unique items you already own still cannot be built twice.": "Yalnızca bir kez ya da günde veya etkinlikte birkaç kez üretilebilen tarifler (etkinlik eşyaları) tekrar tekrar üretilebilir ve malzemeleri artık her üretimde artmaz. Zaten sahip olduğun gemiler, tasarımlar ve diğer benzersiz eşyalar yine ikinci kez üretilemez.",
+"levels": "seviye"
 }

@@ -74,6 +74,11 @@ public class Plugin : BasePlugin
             UpgradeLevels.Log = Log;
             UpgradeLevels.Apply(h);
         });
+        Apply("extra skill levels", () =>
+        {
+            SkillLevels.Log = Log;
+            SkillLevels.Apply(h);
+        });
         Apply("world ship stats", () =>
         {
             ShipStats.Log = Log;

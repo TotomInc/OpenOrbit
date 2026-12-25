@@ -3718,6 +3718,11 @@
 "Shield penetration": "Schilddurchdringung",
 "Ship data is corrupt.": "Die Schiffsdaten sind beschädigt.",
 "Ship: {0}": "Schiff: {0}",
+"Pilot point price increase": "Preisanstieg der Pilotenpunkte",
+"How much more log disks each pilot point (skill tree) costs than the one before it (game value 10%: 30, 33, 36 …). 0%: every point costs 30 log disks.": "Um wie viel mehr Logdisks jeder Pilotenpunkt (Fähigkeitenbaum) kostet als der vorherige (Spielwert 10 %: 30, 33, 36 …). 0 %: Jeder Punkt kostet 30 Logdisks.",
+"Extra skill levels": "Zusätzliche Fähigkeitsstufen",
+"Levels added on top of the highest level of every skill in the skill tree (game value 0). Each one adds the bonus of the skill's first level and costs one pilot point, credits and Seprom, rising like the levels before it. Raise the pilot points too if you want to fill them all.": "Stufen, die zur höchsten Stufe jeder Fähigkeit im Fähigkeitenbaum hinzukommen (Spielwert 0). Jede gibt den Bonus der ersten Stufe der Fähigkeit und kostet einen Pilotenpunkt sowie Credits und Seprom, die wie bei den Stufen davor steigen. Erhöhe auch die Pilotenpunkte, wenn du alle füllen willst.",
 "No crafting limits": "Keine Herstellungsgrenzen",
-"Recipes that can be built only once or a few times per day or event (event items) can be built again and again, and their materials no longer grow with every build. Ships, designs and other unique items you already own still cannot be built twice.": "Rezepte, die nur einmal oder wenige Male pro Tag oder Event hergestellt werden können (Event-Gegenstände), lassen sich beliebig oft herstellen, und ihre Materialien steigen nicht mehr mit jeder Herstellung. Schiffe, Designs und andere einzigartige Gegenstände, die du schon besitzt, können weiterhin nicht doppelt hergestellt werden."
+"Recipes that can be built only once or a few times per day or event (event items) can be built again and again, and their materials no longer grow with every build. Ships, designs and other unique items you already own still cannot be built twice.": "Rezepte, die nur einmal oder wenige Male pro Tag oder Event hergestellt werden können (Event-Gegenstände), lassen sich beliebig oft herstellen, und ihre Materialien steigen nicht mehr mit jeder Herstellung. Schiffe, Designs und andere einzigartige Gegenstände, die du schon besitzt, können weiterhin nicht doppelt hergestellt werden.",
+"levels": "Stufen"
 }

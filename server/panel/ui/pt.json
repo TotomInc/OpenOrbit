@@ -3718,6 +3718,11 @@
 "Shield penetration": "Penetração de escudo",
 "Ship data is corrupt.": "Os dados da nave estão corrompidos.",
 "Ship: {0}": "Nave: {0}",
+"Pilot point price increase": "Aumento do preço dos pontos de piloto",
+"How much more log disks each pilot point (skill tree) costs than the one before it (game value 10%: 30, 33, 36 …). 0%: every point costs 30 log disks.": "Quantos discos de registo a mais cada ponto de piloto (árvore de competências) custa em relação ao anterior (valor do jogo 10%: 30, 33, 36 …). 0%: cada ponto custa 30 discos de registo.",
+"Extra skill levels": "Níveis de competência extras",
+"Levels added on top of the highest level of every skill in the skill tree (game value 0). Each one adds the bonus of the skill's first level and costs one pilot point, credits and Seprom, rising like the levels before it. Raise the pilot points too if you want to fill them all.": "Níveis somados ao nível máximo de cada competência da árvore de competências (valor do jogo 0). Cada um soma o bônus do primeiro nível da competência e custa um ponto de piloto, créditos e Seprom, que sobem como nos níveis anteriores. Aumente também os pontos de piloto se quiser preencher todos.",
 "No crafting limits": "Sem limites de fabricação",
-"Recipes that can be built only once or a few times per day or event (event items) can be built again and again, and their materials no longer grow with every build. Ships, designs and other unique items you already own still cannot be built twice.": "Receitas que só podem ser fabricadas uma vez ou poucas vezes por dia ou por evento (itens de evento) podem ser fabricadas quantas vezes quiser, e seus materiais não aumentam mais a cada fabricação. Naves, designs e outros itens únicos que você já tem continuam sem poder ser fabricados duas vezes."
+"Recipes that can be built only once or a few times per day or event (event items) can be built again and again, and their materials no longer grow with every build. Ships, designs and other unique items you already own still cannot be built twice.": "Receitas que só podem ser fabricadas uma vez ou poucas vezes por dia ou por evento (itens de evento) podem ser fabricadas quantas vezes quiser, e seus materiais não aumentam mais a cada fabricação. Naves, designs e outros itens únicos que você já tem continuam sem poder ser fabricados duas vezes.",
+"levels": "níveis"
 }
