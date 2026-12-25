@@ -3717,5 +3717,7 @@
 "Rocket damage": "Obrażenia rakiet",
 "Shield penetration": "Przebicie tarczy",
 "Ship data is corrupt.": "Dane statku są uszkodzone.",
-"Ship: {0}": "Statek: {0}"
+"Ship: {0}": "Statek: {0}",
+"No crafting limits": "Bez limitów produkcji",
+"Recipes that can be built only once or a few times per day or event (event items) can be built again and again, and their materials no longer grow with every build. Ships, designs and other unique items you already own still cannot be built twice.": "Receptury, które można wykonać tylko raz lub kilka razy dziennie albo na wydarzenie (przedmioty z wydarzeń), można wykonywać dowolną liczbę razy, a ich materiały nie rosną już z każdą produkcją. Statków, wzorów i innych unikalnych przedmiotów, które już masz, nadal nie można wykonać drugi raz."
 }

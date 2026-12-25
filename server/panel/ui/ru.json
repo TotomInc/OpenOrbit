@@ -3717,5 +3717,7 @@
 "Rocket damage": "Урон ракет",
 "Shield penetration": "Пробивание щита",
 "Ship data is corrupt.": "Данные корабля повреждены.",
-"Ship: {0}": "Корабль: {0}"
+"Ship: {0}": "Корабль: {0}",
+"No crafting limits": "Без лимитов производства",
+"Recipes that can be built only once or a few times per day or event (event items) can be built again and again, and their materials no longer grow with every build. Ships, designs and other unique items you already own still cannot be built twice.": "Рецепты, которые можно изготовить только один раз или несколько раз за день или событие (предметы событий), можно изготавливать снова и снова, и их материалы больше не растут с каждым производством. Корабли, дизайны и другие уникальные предметы, которые у вас уже есть, по-прежнему нельзя изготовить дважды."
 }

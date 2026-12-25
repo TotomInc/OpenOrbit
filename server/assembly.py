@@ -19,7 +19,8 @@ asks for the currency of an active event is timed (AssemblyRecipeTemporaryTypeMo
 the list is removed with AssemblyRecipeRemoveCommand (those with production in progress stay). Usage: ALWAYS_USABLE unlimited, USABLE_ONCE
 once, USABLE_ONCE_PER_SCHEDULE / USABLE_LIMIT_PER_SCHEDULE once / max_uses times per period (period: the event period if the recipe is tied
 to an active event, otherwise the calendar day). CostScalingFactor: within the same period the materials grow by this ratio with every
-production. Recipes that ask for a ship (Plus ships): the base ship is spent from the inactive ones; the client's counter also counts the
+production. The panel's 'assembly_unlimited' setting lifts the usage limits and the scaling.
+Recipes that ask for a ship (Plus ships): the base ship is spent from the inactive ones; the client's counter also counts the
 active one (inventory.client_count); only when producing with the active ship does the game show its "ship in use" warning.
 In the profile: assembly {production: {recipe: {count, end_time, previous}}, counter: {recipe: total}, daily: {recipe: [day, count]}, seen: [recipe],
 filters: {}}.
@@ -196,6 +197,7 @@ class Assembly:
         self.send = None              # notification of a production finished by the timer (binds the session)
         self.next_tick = self.next_list = 0.0
         self.free_last = SET.get('assembly_free')
+        self.unlimited_last = SET.get('assembly_unlimited')
         self.shown = None             # the recipe list in the client (content); ones that drop off when the event ends are removed
         self.up = UPG.Upgrade(profile, log)   # Upgrade and Disassembly tabs (upgrades.py)
 
@@ -229,7 +231,7 @@ class Assembly:
     def limit_left(self, key):
         """Remaining uses (None: unlimited)."""
         r = T[key]
-        if r['usage'] == NO_LIMIT:
+        if r['usage'] == NO_LIMIT or SET.get('assembly_unlimited'):
             return None
         if r['usage'] == 'USABLE_ONCE':
             return max(0, 1 - self.st['counter'].get(key, 0))
@@ -241,7 +243,8 @@ class Assembly:
         if SET.get('assembly_free'):
             return {}
         r = T[key]
-        f = r['scale'] ** self.used_today(key) if r['scale'] != 1 else 1
+        # No crafting limits: no scaling either, the client scales by the build count, which is 0 then (build_count)
+        f = r['scale'] ** self.used_today(key) if r['scale'] != 1 and not SET.get('assembly_unlimited') else 1
         need = {loot: int(math.ceil(n * f * amount)) for loot, n in r['parts'].items()}
         # the client shows uridium less UserInventoryModule.activePremiumDiscount (Premium 5% + Shop Discount, shop.discount; DiscountComponentSystem,
         # rounded down): charge what it shows (live 2026-12-07: a 100 U recipe showed 95 and took 100), as upgrades.py does
@@ -277,9 +280,9 @@ class Assembly:
 
     def build_count(self, key):
         """The client's "Crafting Limit: <this>/<MaxUses>" counter; reaching MaxUses locks Build. For unlimited recipes MaxUses is the maximum amount of one
-        production (U-LF-4, LF-P01 ...): the counter is 0 (live test H32: Build locked after one production)."""
+        production (U-LF-4, LF-P01 ...): the counter is 0 (live test H32: Build locked after one production); the same with No crafting limits."""
         r = T[key]
-        if r['usage'] == NO_LIMIT:
+        if r['usage'] == NO_LIMIT or SET.get('assembly_unlimited'):
             return 0
         if r['usage'] == 'USABLE_ONCE':
             return self.st['counter'].get(key, 0)
@@ -494,6 +497,11 @@ class Assembly:
             self.free_last = free
             if self.m and self.send:
                 self.send(self.m.count_msgs())
+        unlimited = SET.get('assembly_unlimited')
+        if unlimited != self.unlimited_last:      # setting changed: the recipes' states (locked or not) are refreshed
+            self.unlimited_last = unlimited
+            if self.shown is not None and self.send:
+                self.send([self.content()])
         if now >= self.next_list and self.shown is not None and self.send:
             self.next_list = now + LIST_CHECK_SEC
             keys = self.visible()

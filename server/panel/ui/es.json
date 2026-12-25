@@ -3717,5 +3717,7 @@
 "Rocket damage": "Daño de cohetes",
 "Shield penetration": "Penetración de escudo",
 "Ship data is corrupt.": "Los datos de la nave están dañados.",
-"Ship: {0}": "Nave: {0}"
+"Ship: {0}": "Nave: {0}",
+"No crafting limits": "Sin límites de fabricación",
+"Recipes that can be built only once or a few times per day or event (event items) can be built again and again, and their materials no longer grow with every build. Ships, designs and other unique items you already own still cannot be built twice.": "Las recetas que solo se pueden fabricar una vez o unas pocas veces al día o por evento (objetos de evento) se pueden fabricar una y otra vez, y sus materiales ya no aumentan con cada fabricación. Las naves, los diseños y otros objetos únicos que ya tienes siguen sin poder fabricarse dos veces."
 }

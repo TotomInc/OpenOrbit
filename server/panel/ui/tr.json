@@ -3717,5 +3717,7 @@
 "Rocket damage": "Roket hasarı",
 "Shield penetration": "Kalkan delme",
 "Ship data is corrupt.": "Gemi verisi bozuk.",
-"Ship: {0}": "Gemi: {0}"
+"Ship: {0}": "Gemi: {0}",
+"No crafting limits": "Üretim sınırı yok",
+"Recipes that can be built only once or a few times per day or event (event items) can be built again and again, and their materials no longer grow with every build. Ships, designs and other unique items you already own still cannot be built twice.": "Yalnızca bir kez ya da günde veya etkinlikte birkaç kez üretilebilen tarifler (etkinlik eşyaları) tekrar tekrar üretilebilir ve malzemeleri artık her üretimde artmaz. Zaten sahip olduğun gemiler, tasarımlar ve diğer benzersiz eşyalar yine ikinci kez üretilemez."
 }

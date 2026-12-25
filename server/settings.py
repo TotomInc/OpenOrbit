@@ -257,6 +257,9 @@ SCHEMA = [
                                                                          "limit."),
     _b('assembly_free', 'Free Assembly', 'economy', 'No materials are spent in the Assembly and Upgrade/Disassembly tabs; the client shows every '
                                                     'material as sufficient. Production and wait times and daily use limits stay the same.'),
+    _b('assembly_unlimited', 'No crafting limits', 'economy', 'Recipes that can be built only once or a few times per day or event (event items) can be built again and again, and '
+                                                              'their materials no longer grow with every build. Ships, designs and other unique items you already own '
+                                                              'still cannot be built twice.'),
     _b('legacy_upgrade', 'Old upgrade system', 'economy', "Item upgrades as in 2018, with uridium only: the Assembly's Upgrade tab no longer asks for ABR, "
                                                           "Indoctrine Oil, Diametrion or other materials. The price is the old Item Upgrading's 100% success "
                                                           "price (3,905 U. for level 2, +435 per level; 104,250 U. in total up to 16). Also changes while the "
