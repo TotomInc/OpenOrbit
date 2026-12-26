@@ -4,6 +4,7 @@ Usage (the client folder in OO_CLIENT, as for query.py; not with -I):  python to
 Prints what the documents say and the client does not (or no longer), and the plugin targets that need a look:
   windows.md      the table (renew it with windows.py --write)
   messages.md     the lists of ignored messages, and of requests that the client never creates
+  legacy-protocol.md  the keys of the old text protocol, how many parts each needs, and which do nothing (legacy.py)
   built-in-values.md  the bold numbers: each has to be in the code or in a constant of a class or method named in the same table row
   every document  `Class.Member` and `...System`, `...Handler`, `...Component` names that do not exist in the client
   the plugin      targets of a patch that are missing, merged with other methods, or have no direct caller
@@ -172,6 +173,10 @@ def main():
     for row in wrong_values(Q, read(DOCS, 'built-in-values.md')):
         wrong += 1
         print('built-in-values.md, number not in the named code: ' + row)
+    import legacy
+    for text in legacy.differences(legacy.from_client(Q), read(DOCS, 'legacy-protocol.md')):
+        wrong += 1
+        print('legacy-protocol.md, ' + text)
     import windows
     now = windows.from_client(Q)
     if windows.split(read(DOCS, 'windows.md'))[1] != windows.markdown(now):

@@ -20,6 +20,7 @@ Read only the file you need:
 | [`static-analysis.md`](static-analysis.md) | you need to read the client's code (`GameAssembly.dll`) |
 | [`plugin.md`](plugin.md) | you write or debug a patch in `server/panel/plugin/` |
 | [`messages.md`](messages.md) | the server sends something and nothing happens, or before you send something new |
+| [`legacy-protocol.md`](legacy-protocol.md) | you send, change or debug a text line such as `0\|A\|HL\|...` |
 
 ## What the client is
 
@@ -113,11 +114,12 @@ Mark each finding, in comments and in the PR:
 until it is done.
 
 1. `python tools/il2cpp/windows.py --write` (with `OO_CLIENT`) renews the table in `windows.md`. `python tools/il2cpp/docs_check.py` lists what no longer fits: ignored messages, requests never sent, names that are gone,
-   numbers in `built-in-values.md` that are not in the code any more, plugin targets that are now merged or not called. Correct the documents until it says that they fit.
+   keys and parts in `legacy-protocol.md`, numbers in `built-in-values.md` that are not in the code any more, plugin targets that are now merged or not called. Correct the documents until it says that they fit.
 2. It does not read prose. Check the claims with numbers or conditions in `client-map.md`, `built-in-values.md` and `windows.md` again with `query.py` (start-up, windows, dropped
    moves and requests), and add new classes that others will look for.
 3. Correct or delete what changed. No history of old versions: `git log` has it.
-4. Only then set the new version in the "Checked against client" line of `README.md`, `client-map.md`, `built-in-values.md`, `messages.md` and `windows.md`. Never change that line
+4. Only then set the new version in the "Checked against client" line of `README.md`, `client-map.md`, `built-in-values.md`, `messages.md`,
+   `legacy-protocol.md` and `windows.md`. Never change that line
    without the check: the next agent relies on it.
 
 ## Keeping this folder useful
@@ -129,6 +131,7 @@ A new finding goes to **one** place:
 | Why a patch exists and how the client behaves there | Header comment of the plugin file |
 | Which field or value a message needs | Comment next to the server code that sends it |
 | A class or method that others will look for | A row in `client-map.md` |
+| The meaning of a part of a `0\|...` line | `legacy-protocol.md` |
 | A limit, formula, timer or map ID that is compiled in | A row in `built-in-values.md` |
 | A trap in the tools, Harmony or IL2CPP | `static-analysis.md` or `plugin.md` |
 

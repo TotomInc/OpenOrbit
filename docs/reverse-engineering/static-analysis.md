@@ -62,7 +62,7 @@ EOF
 
 Join questions with `+` to load the files only once: `query.py type UIAuction + callers UIAuctionSystem.StartCountdown`.
 
-`windows.py UIShop` shows the messages and requests of a window, with the way they take. `docs_check.py` compares this folder with a client (`README.md`, "After a client update"). The older tools stay useful for: `read_spec.py <protocol.json> NUL <Class>` (how the client reads one message; `/dev/null` outside
+`windows.py UIShop` shows the messages and requests of a window, with the way they take. `legacy.py` lists the keys of the old text protocol. `docs_check.py` compares this folder with a client (`README.md`, "After a client update"). The older tools stay useful for: `read_spec.py <protocol.json> NUL <Class>` (how the client reads one message; `/dev/null` outside
 Windows), `profile_report.py <profile.log> --summary` (method names for the plugin's profiler) and the protocol update.
 
 ## From a symptom to a method
@@ -70,7 +70,7 @@ Windows), `profile_report.py <profile.log> --summary` (method names for the plug
 1. **On-screen text** → its localization key → `string <key>`. A key put together from parts is found only by its parts.
 2. **A server message** `FooCommand` → `outline FooCommandHandler.Handle` → the `...System` methods it calls. Exceptions and ignored
    messages: `messages.md`.
-3. **Old text protocol** `0|<key>|...` → the tables in `messages.md` → `outline` of the `Assemble...` method.
+3. **Old text protocol** `0|<key>|...` → the tables in `legacy-protocol.md` → `outline` of the `Assemble...` method.
 4. **A window** → `UI<Name>System` (code), `UI<Name>` (state), `UI<Name>ViewComponent` (buttons and texts). Clicks: `OnRegisterUIEvent`
    and the lambdas `<Method>b__N`.
 5. **A click that sends something** → the `...Request` class → `uses FooRequest`.

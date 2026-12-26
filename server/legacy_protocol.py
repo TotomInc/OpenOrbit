@@ -1,4 +1,5 @@
 """Old text protocol (left over from the Flash era; LegacyModule {message}): helpers for building and parsing.
+Every key with its parts, as the client reads them: docs/reverse-engineering/legacy-protocol.md. Too few parts throw an exception in the client.
 
 Dispatch in the client: belgeler/istemci/eski_protokol.md (tools/il2cpp/client_map.py). Server to client "0|<key>|...":
   0|LM|ST|<type>|...   gain/loot log: EP|<gain>|<total>|<level>, HON, CRE, URI (<gain>|<total>), BAT/ROK (ammo), LOT

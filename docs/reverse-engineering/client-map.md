@@ -74,7 +74,7 @@ memory, `UnLoadWindow` removes it, `CloseWindow` does both. A hidden window that
 | Topic | Client classes | Server |
 |---|---|---|
 | Login, server choice | `GameLoadingManager`, `NetConnectionHelper`, `LoginResponseHandler` | `web.py`, `game.py` |
-| Sending, connection, old text protocol | `NetConnectionHelper`, `SessionSystem`, `LegacyModuleHandler` | `game.py`, `legacy_protocol.py` |
+| Sending, connection, old text protocol (`legacy-protocol.md`) | `NetConnectionHelper`, `SessionSystem`, `LegacyModuleHandler` | `game.py`, `legacy_protocol.py` |
 | Units: create, find, select | `UnitFactory`, `UnitHelper`, `UnitComponentSystem`, `UnitDataComponentSystem` (name, icons) | `world.py` |
 | Movement | `MoveComponentSystem.MoveToAsync` (takes 1.05 × the time that the server names), `MoveHelper` (own ship) | `world.py` |
 | Ship on screen, engine sound (`PlayEngine`), tilt, drones | `ShipComponentSystem`, `DroneComponentSystem`, `Engine2DComponentSystem` | `particle.py` |

@@ -43,7 +43,7 @@ message of a certain class, whoever sent it.
 `WarGameStatusUpdate`, `WarGameTeamCountUpdate`
 
 **No handler, and not part of another message** (126; ending `Command` left out). Many are the modern form of something the client still
-does through the old text protocol: use that (below). Not proven for `ContactFriendInfo`, `ContactInvitationInfo` and the `UserMessage...`
+does through the old text protocol: use that (`legacy-protocol.md`). Not proven for `ContactFriendInfo`, `ContactInvitationInfo` and the `UserMessage...`
 ones, which may be used as subclasses of a registered message.
 
 `AbilityStatusFull`, `AchievementEarned`, `AchievementEnd`, `AchievementValue`, `AdvertisementViable`, `AmmunitionBuy`,
@@ -112,48 +112,5 @@ Which method sends a request: `query.py uses FooRequest`.
 
 ## The old text protocol
 
-Still in full use, for what the lists above leave out. A `LegacyModule` message carries a line `0|<key>|<values>`; the server sends it with
-`legacy(...)`, the client splits it in `NetConnectionHelper.OnData`. An unknown key only gives an error line in the
-client's log ("unsupported Command"), so the plugin's own keys (`OOS`, `OOR`, `OOU`) do no harm to a client without the plugin.
-
-| Line | Meaning | Handled by |
-|---|---|---|
-| `0\|A\|...` | Values and log lines | `SetAttributeAssemblyHelper.AssembleCommand` |
-| `0\|n\|...` | Things that happen on the map | `MapEventsAssemblyHelper` |
-| `0\|LM\|...` | Collected boxes and rewards in the log | `BoxCollectResponseAssemblyHelper` |
-| `0\|PET\|...` or `0\|h\|...` | P.E.T. | `PetAssemblyHelper` |
-| `0\|SD\|...` | Skill design `A` on, `D` off | `SkillAssemblyHelper` |
-| `0\|UI\|...` | `MM` minimap, `AR` arrow, `W\|MAW` window, `B` button | `UserInterfaceAssemblyHelper` |
-| `0\|RL\|...` | Rocket launcher: `S`, `s`, `A` | `RocketLauncherAssemblyHelper` |
-| `0\|TX\|...` | Technologies | `MapEventsAssemblyHelper` |
-| `0\|S\|CFG\|...` | Ship configuration changed | `OnData` |
-| `0\|v`, `0\|W`, `0\|t`, `0\|k` | Rocket fired, no ammunition, logout cancelled, jump refused (level) | `OnData` |
-| `0\|o`, `0\|b`, `0\|r` | Ammunition bought, or `f` with a reason | `OnData` |
-| `0\|ERR\|...`, `0\|KIK` | Login error, kicked | `OnData` |
-
-`0|n|<key>`:
-
-| Key | Meaning | Key | Meaning |
-|---|---|---|---|
-| `d`, `e` | Drones, drone display | `EMP` | EMP |
-| `INV` | Cloak of a unit | `SMB` | Smart bomb |
-| `LSH`, `USH` | Target locked to somebody else, released | `ISH` | Insta-shield |
-| `pvp` | Player can be attacked | `MIN`, `GOPM`, `PMME` | Mines |
-| `t`, `trm` | Title set, removed | `ECI` | Chain bolt |
-| `p` | Portal | `SAB_SHOT` | SAB laser |
-| `w` | Enemy warning | `HEAL_RAY` | Healing beam |
-| `s` | Spawn enemies | `BOOOM`, `NNK` | Special explosion, nuke of an alien |
-| `sss` | Speed | `FWI`, `FWG` | Fireworks |
-| `MSG` | Text on the screen | `fx` | Graphic effect |
-| `KSMSG` | Killstreak text | `BT` | Burning trail |
-| `EMAL`, `MAL` | Malus effects | `TX`, `SD` | Technologies, ship skills |
-| `ssi`, `ssc`, `SCEL`, `SCEKL` | Scoreboard and lives | `isi`, `isc`, `isw` | Invasion: board, score, wave |
-| `fbo` | Booster found | `ctb` | Capture the beacon |
-| `A` | Command switched on (`SBU`, `SBU2`) | `Spawn`, `Despawn` | Appearing and leaving |
-
-`0|A|<key>`: `C` credits and Uridium, `c` cargo space (`Hero.MaxCargo`), `LUP` level up, `ACG` achievement, `HL` healing, `STD` plain log
-text, `STM` and `CSTM` log text by localization key, `BK...` booty keys, `JCPU` jump CPU, `SLA` collection beam, `SHD` shield, `EP` experience,
-`SHS` shield skill. Not looked at closer: `CC`, `DCH`, `REP`, `RCD`, `HSGS`, `HSGU`, `SCE`, `KSCE`, `SLC`, `JV`, `SON`, `VERSION`, `IOLOG`.
-
-The order of the values behind a key: `query.py outline` or `code` of the `Assemble...` method, or an example that the server already
-sends (`git grep -n "0|A|" -- server`).
+Lines like `0|A|HL|...` in a `LegacyModule` do much of what the ignored messages above were meant for. Every key with its parts, and the keys that do
+nothing: `legacy-protocol.md`.
