@@ -9,7 +9,7 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, 'docs', 'reverse-engineering')
-MARKED = 'README.md', 'client-map.md', 'built-in-values.md', 'messages.md', 'legacy-protocol.md', 'windows.md'
+MARKED = 'README.md', 'client-map.md', 'built-in-values.md', 'messages.md', 'legacy-protocol.md', 'combat-effects.md', 'windows.md'
 
 
 def read(*path):
@@ -77,6 +77,43 @@ class ReverseEngineeringDocs(unittest.TestCase):
                     self.assertGreaterEqual(line.count('|'), parts[0] or 0, '%s: too few parts, the client throws an '
                                             'exception: %s' % (os.path.basename(path), line))
         self.assertGreater(seen, 30)
+
+    def test_the_effect_tables_are_written(self):
+        effects = tool('effects')
+        rows = [(3, 'BOTH', ['GlowEffect2D'], ['GlowEffect3D']), (4, 'SAME', ['TimerParticle'], ['TimerParticle']), (5, 'FLAT', ['HealEffect2D'], []),
+                (6, 'MIXED', ['GlowEffect2D', 'RageEffect2D'], ['BoltEffect3D', 'GlowEffect3D']), (7, 'NONE', [], [])]
+        self.assertEqual(effects.markdown([('Message.modifier', rows), ('0|n|<key>', [('SMB', None, ['A2D'], ['A3D']), ('e', None, [], [])])]), """\
+### `Message.modifier`
+
+| Value | Name | Draws |
+|---|---|---|
+| 3 | `BOTH` | `GlowEffect2D`/`3D` |
+| 4 | `SAME` | `TimerParticle` in both |
+| 5 | `FLAT` | 2D: `HealEffect2D` |
+| 6 | `MIXED` | `GlowEffect2D`/`3D`; 2D: `RageEffect2D`; 3D: `BoltEffect3D` |
+
+No effect class: 7 `NONE`.
+
+### `0|n|<key>`
+
+| Value | Draws |
+|---|---|
+| `SMB` | `A2D`/`3D` |
+
+No effect class: `e`.
+
+""")
+
+    def test_the_server_uses_modifiers_that_draw_something(self):
+        table = tool('effects').split(read(DOCS, 'combat-effects.md'))[1].split('\n### ')[0]
+        drawn = {int(n) for n in re.findall(r'^\| (\d+) \|', table, re.M)}
+        self.assertGreater(len(drawn), 100)
+        seen = set()
+        for path in glob.glob(os.path.join(ROOT, 'server', '*.py')):
+            for left, right in re.findall(r'^((?:VM_\w+|VE_\w+)(?:, V[ME]_\w+)*) = ([\d, ]+\d)', read(path), re.M):
+                seen |= {int(n) for name, n in zip(left.split(', '), right.split(',')) if name.startswith('VM_')}
+        self.assertGreater(len(seen), 5)
+        self.assertLessEqual(seen, drawn | {33})                    # 33 becomes 0|n|fx|start|INVINCIBILITY
 
     def test_links_lead_somewhere(self):
         for path in glob.glob(os.path.join(DOCS, '*.md')):

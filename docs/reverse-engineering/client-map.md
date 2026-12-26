@@ -78,7 +78,7 @@ memory, `UnLoadWindow` removes it, `CloseWindow` does both. A hidden window that
 | Units: create, find, select | `UnitFactory`, `UnitHelper`, `UnitComponentSystem`, `UnitDataComponentSystem` (name, icons) | `world.py` |
 | Movement | `MoveComponentSystem.MoveToAsync` (takes 1.05 × the time that the server names), `MoveHelper` (own ship) | `world.py` |
 | Ship on screen, engine sound (`PlayEngine`), tilt, drones | `ShipComponentSystem`, `DroneComponentSystem`, `Engine2DComponentSystem` | `particle.py` |
-| Damage numbers, hits | `AttackHitCommandHandler` → `FightHelper.Damage` | `player_combat.py` |
+| Damage numbers, hits (all combat: `combat-effects.md`) | `AttackHitCommandHandler` → `FightHelper.Damage` | `player_combat.py` |
 | Laser shots | `AttackLaserRunCommandHandler` → `LaserEffect3D.Fire` / `LaserEffect2D.Fire`, `LaserSalvo3DNew` / `LaserSalvo2DNew` | `lasers.py` |
 | Rockets | `RocketComponentSystem`, `RocketLauncherAssemblyHelper` | `player_combat.py` |
 | Effects on units | `ParticleEffectComponentSystem`, `VisualModifierAssemblyHelper`, `AbilityEffectActivationAssemblyHelper` | `status_effects.py`, `ship_ability.py` |
@@ -108,6 +108,7 @@ memory, `UnLoadWindow` removes it, `CloseWindow` does both. A hidden window that
 
 **2D and 3D are separate code.** Many effects exist twice (`LaserEffect2D` / `LaserEffect3D`, methods ending in `_In2D`, `Drone...2D`).
 A bug that a player reports in one mode is not automatically in the other, and a patch on one class does nothing for the other.
+Which class belongs to which message, in both modes: `combat-effects.md`.
 
 ## Targets of our plugin
 

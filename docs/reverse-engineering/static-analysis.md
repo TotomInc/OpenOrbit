@@ -62,7 +62,8 @@ EOF
 
 Join questions with `+` to load the files only once: `query.py type UIAuction + callers UIAuctionSystem.StartCountdown`.
 
-`windows.py UIShop` shows the messages and requests of a window, with the way they take. `legacy.py` lists the keys of the old text protocol. `docs_check.py` compares this folder with a client (`README.md`, "After a client update"). The older tools stay useful for: `read_spec.py <protocol.json> NUL <Class>` (how the client reads one message; `/dev/null` outside
+`windows.py UIShop` shows the messages and requests of a window, with the way they take. `legacy.py` lists the keys of the old text protocol.
+`effects.py modifier 147` shows what a number of an effect message draws in 2D and in 3D, `effects.py <Class.Method>` the same for a method. `docs_check.py` compares this folder with a client (`README.md`, "After a client update"). The older tools stay useful for: `read_spec.py <protocol.json> NUL <Class>` (how the client reads one message; `/dev/null` outside
 Windows), `profile_report.py <profile.log> --summary` (method names for the plugin's profiler) and the protocol update.
 
 ## From a symptom to a method

@@ -5,11 +5,12 @@ Prints what the documents say and the client does not (or no longer), and the pl
   windows.md      the table (renew it with windows.py --write)
   messages.md     the lists of ignored messages, and of requests that the client never creates
   legacy-protocol.md  the keys of the old text protocol, how many parts each needs, and which do nothing (legacy.py)
+  combat-effects.md  the tables of what each number draws in 2D and 3D (renew them with effects.py --write)
   built-in-values.md  the bold numbers: each has to be in the code or in a constant of a class or method named in the same table row
   every document  `Class.Member` and `...System`, `...Handler`, `...Component` names that do not exist in the client
   the plugin      targets of a patch that are missing, merged with other methods, or have no direct caller
 The exit code is 1 while a document is wrong. The plugin part is only a hint: a handler never has a direct caller.
-It does not read prose: check the claims in client-map.md and built-in-values.md with query.py, then set the version in "Checked against client **...**".
+It does not read prose: check the claims in client-map.md, built-in-values.md and combat-effects.md with query.py, then set the version in "Checked against client **...**".
 """
 import glob, os, re, sys
 
@@ -177,6 +178,10 @@ def main():
     for text in legacy.differences(legacy.from_client(Q), read(DOCS, 'legacy-protocol.md')):
         wrong += 1
         print('legacy-protocol.md, ' + text)
+    import effects
+    if effects.split(read(DOCS, 'combat-effects.md'))[1] != effects.markdown(effects.from_client(Q)):
+        wrong += 1
+        print('combat-effects.md: the tables are not of this client; renew them: effects.py --write')
     import windows
     now = windows.from_client(Q)
     if windows.split(read(DOCS, 'windows.md'))[1] != windows.markdown(now):

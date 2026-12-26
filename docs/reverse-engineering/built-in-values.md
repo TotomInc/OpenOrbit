@@ -171,6 +171,7 @@ above as milliseconds. A countdown that ends at once or never is often this mist
 ## Ranges and effects
 
 The server decides who is hit. These numbers decide only what is drawn, so a server range that differs looks wrong.
+How the effects are chosen: `combat-effects.md`.
 
 | Effect | Value | Where |
 |---|---|---|
