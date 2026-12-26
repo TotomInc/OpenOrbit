@@ -155,5 +155,5 @@ client's log ("unsupported Command"), so the plugin's own keys (`OOS`, `OOR`, `O
 text, `STM` and `CSTM` log text by localization key, `BK...` booty keys, `JCPU` jump CPU, `SLA` collection beam, `SHD` shield, `EP` experience,
 `SHS` shield skill. Not looked at closer: `CC`, `DCH`, `REP`, `RCD`, `HSGS`, `HSGU`, `SCE`, `KSCE`, `SLC`, `JV`, `SON`, `VERSION`, `IOLOG`.
 
-The order of the values behind a key: `query.py outline` or `asm` of the `Assemble...` method, or an example that the server already
+The order of the values behind a key: `query.py outline` or `code` of the `Assemble...` method, or an example that the server already
 sends (`git grep -n "0|A|" -- server`).

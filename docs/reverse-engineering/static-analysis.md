@@ -52,7 +52,9 @@ EOF
 | `find Auction` | Classes and methods whose name contains the text |
 | `type UIAuction` | Base class, fields with offsets, enum values, method signatures with addresses |
 | `outline UIShopSystem.ReturnPriceName` | **Read this first**: only the named calls, strings, types, numbers and events (`enum`) of the method, in order. Includes the state machine of an async method |
-| `asm UIShopSystem.ReturnPriceName` | The whole method with notes. `--from=<address> --max=N` for a part |
+| `code UIShopSystem.ReturnPriceName` | The method without what every method has (stack frame, null checks, class loading). Fields have names. For conditions and formulas. `--from=<address> --max=N` for a part |
+| `asm UIShopSystem.ReturnPriceName` | The same with every instruction |
+| `number 482` | Methods and constants with this number, also as a float. Below 128 with `--in=<part of a class name>` |
 | `callers UIShopSystem.ReturnPriceName` | Direct calls, and methods that take its address (delegates) |
 | `uses VersionRequest` | Methods that create a class, cast to it or read its static fields |
 | `string msg_loot_error_generic` | Methods that use a string literal containing the text |
@@ -105,7 +107,7 @@ or stack slot.
 
 ## Traps in our tools
 
-- **`outline` leaves things out.** It shows no conditions, no field access and no virtual calls. Read `asm` at the branch that matters before you
+- **`outline` leaves things out.** It shows no conditions, no field access and no virtual calls. Read `code` at the branch that matters before you
   claim why something happens.
 - **"merged: N" next to a call** means that the name is only one of N methods with the same code. The real one may be another: the types and
   the arguments around it tell.

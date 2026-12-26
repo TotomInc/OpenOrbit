@@ -15,6 +15,7 @@ Read only the file you need:
 |---|---|
 | this one | first: the facts that decide the approach |
 | [`client-map.md`](client-map.md) | you need to know which client class does something |
+| [`built-in-values.md`](built-in-values.md) | a number, limit, price or time on screen does not fit the server, something happens only on some maps, or you add a map, gate or limit |
 | [`windows.md`](windows.md) | a window is empty or wrong, or a button does nothing |
 | [`static-analysis.md`](static-analysis.md) | you need to read the client's code (`GameAssembly.dll`) |
 | [`plugin.md`](plugin.md) | you write or debug a patch in `server/panel/plugin/` |
@@ -47,7 +48,7 @@ Take the first line that fits. A fix on the server needs no client, no DLL, and 
 1. **The server sends the wrong thing, or nothing** → fix the server. Check with `server/logs/gs.log` (`<-` request, `->` reply).
    Also check that the client listens: it ignores about 200 message classes without a word (`messages.md`).
 2. **The client would do it if it got a message we never send** → send that message (`protocol.json`, `messages.md`).
-3. **The client has the value built in** (recipes, ship stats, item levels) → the server sends the change, a patch applies it.
+3. **The client has the value built in** (recipes, ship stats, item levels; list in `built-in-values.md`) → the server sends the change, a patch applies it.
    Copy the pattern of `ShipStats.cs`.
 4. **The client's own code is wrong or has no code for it** → a Harmony patch.
 5. **A new window or asset** → reuse a window, prefab or sprite that is already in the client. The GM console was complete but
@@ -99,7 +100,8 @@ Mark each finding, in comments and in the PR:
 - `protocol.json` and `protocol_read.json` are about 480 KB **each**, `client_items.json` 1.1 MB. Never open them whole; query them
   (`static-analysis.md`).
 - Search before you disassemble: `git grep -n "UIShopSystem" -- server`, then `git log -S UIShopSystem --oneline`.
-- `query.py outline` before `query.py asm`: the calls and strings of a method are often the whole answer, in a tenth of the lines.
+- `query.py outline` before `query.py code`: the calls and strings of a method are often the whole answer, in a tenth of the lines. `asm` only if
+  `code` leaves out something that you need.
 - Ask several questions in one run (`query.py find X + type Y`). Send long output to a scratch file and read the lines you need.
 - Read the header comment of a plugin file before its code: it states the symptom, the cause and the method.
 - Stop when the question is answered. You need the branch that decides, not the whole method.
@@ -111,11 +113,11 @@ Mark each finding, in comments and in the PR:
 until it is done.
 
 1. `python tools/il2cpp/windows.py --write` (with `OO_CLIENT`) renews the table in `windows.md`. `python tools/il2cpp/docs_check.py` lists what no longer fits: ignored messages, requests never sent, names that are gone,
-   plugin targets that are now merged or not called. Correct the documents until it says that they fit.
-2. It does not read prose. Check the claims with numbers or conditions in `client-map.md` and `windows.md` again with `query.py` (start-up, windows, dropped
+   numbers in `built-in-values.md` that are not in the code any more, plugin targets that are now merged or not called. Correct the documents until it says that they fit.
+2. It does not read prose. Check the claims with numbers or conditions in `client-map.md`, `built-in-values.md` and `windows.md` again with `query.py` (start-up, windows, dropped
    moves and requests), and add new classes that others will look for.
 3. Correct or delete what changed. No history of old versions: `git log` has it.
-4. Only then set the new version in the "Checked against client" line of `README.md`, `client-map.md`, `messages.md` and `windows.md`. Never change that line
+4. Only then set the new version in the "Checked against client" line of `README.md`, `client-map.md`, `built-in-values.md`, `messages.md` and `windows.md`. Never change that line
    without the check: the next agent relies on it.
 
 ## Keeping this folder useful
@@ -127,6 +129,7 @@ A new finding goes to **one** place:
 | Why a patch exists and how the client behaves there | Header comment of the plugin file |
 | Which field or value a message needs | Comment next to the server code that sends it |
 | A class or method that others will look for | A row in `client-map.md` |
+| A limit, formula, timer or map ID that is compiled in | A row in `built-in-values.md` |
 | A trap in the tools, Harmony or IL2CPP | `static-analysis.md` or `plugin.md` |
 
 Correct or delete a wrong line instead of adding a second one. Do not commit game code, decompiler output, interop DLLs or

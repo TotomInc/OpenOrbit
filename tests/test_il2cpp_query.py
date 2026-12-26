@@ -44,7 +44,7 @@ def fake_client():
     m.type_fields = lambda ti: []
     addr = {0: CALLER, 1: TARGET, 2: EMPTY, 3: EMPTY, 4: EMPTY, 5: 0}
     client = types.SimpleNamespace(pe=pe, m=m, method_addr=addr, addr2name={CALLER: 'a', TARGET: 'b', EMPTY: 'c'})
-    return types.SimpleNamespace(S=client, describe=lambda ti: [], type_name=lambda i: 'void', MR={'methodSpecsCount': 0})
+    return types.SimpleNamespace(S=client, describe=lambda ti: [], field_offsets=lambda ti: [], il2cpp_type=lambda i: (0, 0, 0), type_name=lambda i: 'void', MR={'methodSpecsCount': 0})
 
 
 class Query(unittest.TestCase):
@@ -80,7 +80,7 @@ class Query(unittest.TestCase):
         self.assertIn("'buy_label': Game.Shop.Buy", self.ask('string', 'BUY'))
 
     def test_a_method_without_code_is_no_error(self):
-        for command in ('callers', 'outline', 'asm'):
+        for command in ('callers', 'outline', 'code', 'asm'):
             self.assertIn('00000000', self.ask(command, 'Mail.Generic'))
 
     def test_an_address_is_given_as_va_or_rva_and_may_be_before_the_first_method(self):
@@ -105,6 +105,56 @@ class Query(unittest.TestCase):
         with mock.patch.object(self.q.pe, 'b', bytes(image)), mock.patch.object(self.q, 'ENUMS', {70: 0}), \
                 mock.patch.object(self.q, 'enum_value', lambda ti, v: 'Event.%d' % v), mock.patch.object(self.q, 'type_name', lambda i: 'Event'):
             self.assertIn(('enum', 'Event.2'), [n for _, n in self.q.notes(TARGET)])
+
+    def patched(self, body, data=b'', name='.data'):
+        """The client with another body of Shop.Price, and data 0x100 after the string."""
+        image = bytearray(self.q.pe.b)
+        image[CODE + 0x20:CODE + 0x20 + len(body)] = body
+        image[DATA + 0x100:DATA + 0x100 + len(data)] = data
+        sections = self.q.pe.sections + [{'name': name, 'va': DATA + 0x100, 'roff': DATA + 0x100, 'rsize': len(data)}]
+        return mock.patch.multiple(self.q.pe, b=bytes(image), sections=sections)
+
+    @unittest.skipUnless(importlib.util.find_spec('capstone'), 'needs capstone (pip package of tools/il2cpp)')
+    def test_number_finds_whole_numbers_and_floats(self):
+        # cmp eax, 482; push 350.0f; mulsd xmm0, [0.12]; ret
+        body = b'\x3d' + struct.pack('<I', 482) + b'\x68' + struct.pack('<f', 350) + b'\xf2\x0f\x59\x05' + struct.pack('<I', STRING + 0x100) + b'\xc3'
+        with self.patched(body, struct.pack('<d', 0.12), '.rdata'):
+            code = [(CALLER, self.q.pe.b[CODE:CODE + 0x60])]
+            shop = [dict(t, image='Assembly-CSharp.dll', ns='DarkOrbit' if t['ns'] else '') for t in self.q.m.types]
+            with mock.patch.object(self.q, 'CODE', code), mock.patch.object(self.q.m, 'types', shop), mock.patch.dict(self.q._cls, clear=True):
+                for value in '482', '350', '0.12':
+                    self.assertIn('DarkOrbit.Shop.Price: ', self.ask('number', value))
+                self.assertNotIn('Price', self.ask('number', '483'))
+                self.assertIn('Price', self.ask('number', '482', '--in=shop'))
+                self.assertNotIn('Price', self.ask('number', '482', '--in=mail'))
+                with self.assertRaises(SystemExit):                    # too common without a class
+                    self.ask('number', '5')
+
+    @unittest.skipUnless(importlib.util.find_spec('capstone'), 'needs capstone (pip package of tools/il2cpp)')
+    def test_code_leaves_out_what_every_method_has(self):
+        # push ebp; mov ebp, esp; test eax, eax; je helper; cmp eax, 482; push ebp; pop ebp; ret; helper: call; int3
+        body = b'\x55\x8b\xec' + b'\x85\xc0\x74\x08' + b'\x3d' + struct.pack('<I', 482) + b'\x55\x5d\xc3' + b'\xe8\0\0\0\0'
+        with self.patched(body):
+            short, full = self.ask('code', 'Shop.Price'), self.ask('asm', 'Shop.Price')
+        for hidden in 'mov     ebp, esp', 'test    eax, eax', 'pop     ebp':
+            self.assertIn(hidden, full)
+            self.assertNotIn(hidden, short)
+        self.assertIn('0x1e2', short)
+        self.assertEqual((full.count('push    ebp'), short.count('push    ebp')), (2, 1))     # the second push is an argument
+
+    @unittest.skipUnless(importlib.util.find_spec('capstone'), 'needs capstone (pip package of tools/il2cpp)')
+    def test_fields_are_named_through_the_registers(self):
+        # Shop.Price(self): mov eax, [ebp + 8]; mov ecx, [eax + 0x10]; mov edx, [ecx + 0x14]; ret
+        client, q = self.q.m, self.q
+        shop, mail = dict(client.types[0]), dict(client.types[2])
+        method = dict(client.methods[1], flags=0)
+        fields = [{'name': '<Inbox>k__BackingField', 'typeIndex': 90}, {'name': 'count', 'typeIndex': 91}]
+        with self.patched(b'\x8b\x45\x08\x8b\x48\x10\x8b\x51\x14\xc3'), \
+                mock.patch.multiple(client, types=[shop, client.types[1], mail], methods=[client.methods[0], method] + client.methods[2:], fields=fields,
+                                    type_fields=lambda ti: {0: [0], 2: [1]}.get(ti, [])), \
+                mock.patch.object(q, 'field_offsets', lambda ti: {0: [0x10], 2: [0x14]}.get(ti)), \
+                mock.patch.object(q, 'il2cpp_type', lambda i: {90: (2, 0x12, 0), 91: (0, 8, 0)}.get(i, (0, 0, 0))):
+            self.assertEqual(sorted(q.fields(TARGET, 1).values()), ['Mail.count', 'Shop.Inbox'])
 
     @unittest.skipUnless(importlib.util.find_spec('capstone'), 'needs capstone (pip package of tools/il2cpp)')
     def test_outline_lists_strings_and_calls_in_order(self):

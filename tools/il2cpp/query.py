@@ -4,10 +4,14 @@ Usage (from anywhere; the client folder in OO_CLIENT, as for symbols.py; not wit
   python tools/il2cpp/query.py find <text>             classes and methods whose name contains the text (--max=N, default 60)
   python tools/il2cpp/query.py type <Class>            base class, fields with offsets, constants and enum values, method signatures
   python tools/il2cpp/query.py outline <Class.Method>  only the named calls, strings and types of a method, in order: read this first
-  python tools/il2cpp/query.py asm <Class.Method>      the whole disassembly (--from=<address> --max=N)
+  python tools/il2cpp/query.py code <Class.Method>     the instructions with names of fields, without null checks and set-up (--from=<address>
+                                                       --max=N): for the branch that decides
+  python tools/il2cpp/query.py asm <Class.Method>      the same with every instruction
   python tools/il2cpp/query.py callers <Class.Method>  direct calls, and methods that take its address for a delegate
   python tools/il2cpp/query.py uses <Class>            methods that use a class (create it, cast to it, read its static fields)
   python tools/il2cpp/query.py string <text>           methods that use a string literal containing the text
+  python tools/il2cpp/query.py number <value>          game methods that contain a number (482, 0.12), and constants with this value. Below 128 or
+                                                       very common: with --in=<part of a class name>
   python tools/il2cpp/query.py at <address>            the method at an address (VA, or RVA as in "GA+<rva>") and those merged with it
 
 Several questions in one run: separate them with "+", e.g. query.py find Auction + type UIAuction. A class may be written without its
@@ -17,7 +21,7 @@ namespace. Nested classes: Outer.<>c__DisplayClass1_0 (symbols.py leaves out the
 import bisect, os, re, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from il2types import S, describe, type_name                          # noqa: E402
+from il2types import S, describe, field_offsets, il2cpp_type, type_name     # noqa: E402
 from meta import read_compressed_int, read_compressed_uint           # noqa: E402
 
 pe, m = S.pe, S.m
@@ -222,6 +226,153 @@ def notes(va):
                 regs.pop(k, None)
 
 
+def owner_class(idx):
+    """Index of the class behind a type (a generic one: of its definition), or None for numbers, structs and arrays."""
+    data, t, _ = il2cpp_type(idx)
+    if t == 0x15:
+        data, t = struct.unpack_from('<II', pe.b, pe.va2off(struct.unpack_from('<I', pe.b, pe.va2off(data))[0]))
+        t = t >> 16 & 0xFF
+    return data if t == 0x12 else None
+
+
+def field_at(ti, off, static):
+    """(Class.field, type index) at an offset of an object, or of the static fields of a class; None if unknown."""
+    while ti is not None:
+        for fi, o in zip(m.type_fields(ti), field_offsets(ti) or ()):
+            f = m.fields[fi]
+            attrs = il2cpp_type(f['typeIndex'])[2]
+            if o == off and bool(attrs & 0x10) == static and not attrs & 0x40:       # 0x10 static, 0x40 const
+                return m.types[ti]['name'] + '.' + re.sub(r'^<(.+)>k__BackingField$', r'\1', f['name']), f['typeIndex']
+        parent = m.types[ti]['parent']
+        ti = owner_class(parent) if parent >= 0 and not static else None
+    return None
+
+
+def fields(va, mi=None):
+    """{address: 'Class.field'} for the field accesses of a method. A hint: registers are followed from top to bottom, not along jumps."""
+    known, names, generic, made = {}, {}, None, None
+    if mi is not None:                                               # the arguments
+        x = m.methods[mi]
+        args = [m.params[k]['typeIndex'] for k in range(x['pstart'], x['pstart'] + x['pcount'])]
+        args = [('object', c) for c in map(owner_class, args)] if x['flags'] & 0x10 else \
+            [('object', x['type'])] + [('object', c) for c in map(owner_class, args)]
+        known = {'[ebp + %s]' % (hex(8 + 4 * k) if k > 0 else '8'): v for k, v in enumerate(args) if v[1] is not None}
+
+    def read(place):
+        """What a memory operand holds, and the name of the field."""
+        if place in known:
+            return known[place], None
+        g = re.fullmatch(r'\[0x([0-9a-f]+)\]', place)
+        u = usage(int(g.group(1), 16)) if g else None
+        if u and u[0] == 'type':
+            v = struct.unpack_from('<I', pe.b, pe.va2off(int(g.group(1), 16)))[0]
+            c = owner_class((v & 0x1FFFFFFE) >> 1)
+            return ('class', c) if c is not None else None, None
+        g = re.fullmatch(r'\[(e\w\w)(?: \+ (0x[0-9a-f]+|\d+))?\]', place)
+        kind, c = known.get(g.group(1), (None, None)) if g else (None, None)
+        off = int(g.group(2) or '0', 0) if g else 0
+        if kind == 'class':
+            return ('static', c) if off == 0x5C else None, None
+        f = field_at(c, off, kind == 'static') if kind else None
+        if not f:
+            return None, None
+        c = owner_class(f[1])
+        return ('object', c) if c is not None else None, f[0]
+
+    for x in insns(va):
+        places = re.findall(r'\[[^\]]+\]', x.op_str)
+        value, name = read(places[0]) if places and x.mnemonic != 'lea' else (None, None)
+        if name:
+            names[x.address] = name
+        dst, _, src = x.op_str.partition(', ')
+        if x.mnemonic == 'push':
+            u = note(x)
+            generic = u[1] if u and u[0] == 'method' else generic
+            made = value[1] if value and value[0] == 'class' else made
+        elif x.mnemonic == 'call':
+            for r in ('eax', 'ecx', 'edx'):
+                known.pop(r, None)
+            ms = AT.get(int(x.op_str, 16)) if x.op_str.startswith('0x') else None
+            g = re.search(r'\.(?:GetComponent|AddComponent|GetParent)<([\w.]+)>$', generic or '')
+            c = (types(g.group(1)) or [None])[0] if g else owner_class(m.methods[ms[0]]['ret']) if ms and len(ms) == 1 else \
+                made if not ms else None                             # an unnamed helper that gets a class: new or a cast
+            if c is not None:
+                known['eax'] = 'object', c
+            generic = made = None
+        elif x.mnemonic == 'mov':
+            to = dst.replace('dword ptr ', '')
+            if '[' not in src:
+                value = known.get(src)
+            if to.startswith('[') and not to.startswith('[ebp'):
+                continue                                             # a field: its type is known
+            known.pop(to, None)
+            if value:
+                known[to] = value
+        elif dst in known and x.mnemonic not in ('cmp', 'test'):
+            del known[dst]
+    return names
+
+
+def plain(code):
+    """The instructions without what IL2CPP adds everywhere: metadata setup, class initialisation, null checks, the stack frame."""
+    at, skip, saved = {x.address: k for k, x in enumerate(code)}, set(), {'ebp', 'ebx', 'esi', 'edi'}
+    for k, x in enumerate(code[:-1]):
+        jump = next((j for j in range(k + 1, min(k + 9, len(code))) if code[j].mnemonic in ('je', 'jne')), None)
+        end = at.get(int(code[jump].op_str, 16)) if jump else None
+        g = re.fullmatch(r'byte ptr \[(0x\w+)\], 0', x.op_str) if x.mnemonic == 'cmp' and jump and code[jump].mnemonic == 'jne' else None
+        done = g and next((i for i in range(jump, len(code)) if code[i].op_str == 'byte ptr [%s], 1' % g.group(1)), None)
+        if done and all(c.mnemonic in ('push', 'call', 'add', 'mov') for c in code[jump + 1:done]):
+            skip |= {k, *range(jump, done + 1)}
+        elif x.mnemonic == 'cmp' and re.fullmatch(r'dword ptr \[e\w\w \+ 0x74\], 0', x.op_str) and end and jump == k + 1 and k < end < k + 10:
+            skip |= set(range(k, end))
+        elif x.mnemonic == 'test' and jump == k + 1 and end and end > k and code[jump].mnemonic == 'je' and code[end].mnemonic == 'call' \
+                and not note(code[end]) and code[end - 1].mnemonic in ('ret', 'call', 'jmp'):
+            skip |= {k, jump}
+        if x.mnemonic == 'push' and x.op_str in saved:               # the first push of each saves a register, later ones are arguments
+            saved.discard(x.op_str)
+            skip.add(k)
+    return [x for k, x in enumerate(code) if k not in skip and not
+            re.match(r'pop e|(add|sub) esp, |mov (ebp, esp|esp, ebp)$', x.mnemonic + ' ' + x.op_str)]
+
+
+def number_in(x):
+    """The numbers in one instruction: immediates (also read as float), offsets added to a register, and constants it reads."""
+    out = set()
+    for h in re.findall(r'(?:^|, )(-?(?:0x)?[0-9a-f]+)$', x.op_str) if x.mnemonic[0] != 'j' and x.mnemonic not in ('call', 'ret') else ():
+        v = int(h, 0)
+        out |= {v, v - (1 << 32)} if v >> 31 == 1 else {v}
+        if 0x38000000 <= v & 0x7FFFFFFF < 0x4F000000:
+            out.add(struct.unpack('<f', struct.pack('<I', v & 0xFFFFFFFF))[0])
+    g = re.search(r'ptr \[(0x[0-9a-f]+)\]', x.op_str)
+    size = 'd' if x.mnemonic.endswith('sd') else 'f' if x.mnemonic.endswith('ss') else None
+    o = pe.va2off(int(g.group(1), 16)) if g and size else None
+    if o is not None:
+        v = struct.unpack_from('<' + size, pe.b, o)[0]
+        if v == v and abs(v) < 1e30:
+            out.add(v)
+    return out
+
+
+def same(a, b):
+    return abs(a - b) <= 1e-6 * max(abs(a), abs(b))                  # a float keeps about seven digits
+
+
+def number_places(value):
+    """Addresses of code that may contain a number: its bytes, or a reference to its place in the read-only data."""
+    small, big = struct.pack('<f', value), struct.pack('<d', value)
+    want = [small]
+    if value == int(value) and -1 << 31 <= value < 1 << 32:
+        want.append(struct.pack('<I', int(value) & 0xFFFFFFFF))
+    for s in pe.sections:
+        base, d = pe.base + s['va'], pe.b[s['roff']:s['roff'] + s['rsize']]
+        if s['name'] == '.rdata':
+            for b in (small, big):
+                want += [struct.pack('<I', base + x.start()) for x in re.finditer(b'(?s)' + re.escape(b), d) if x.start() % 4 == 0]
+    for base, code in CODE:
+        for x in re.finditer(b'(?s)' + b'|'.join(map(re.escape, want)), code):
+            yield base + x.start()
+
+
 def outline(va):
     last = None
     for a, n in notes(va):
@@ -325,20 +476,23 @@ def c_outline(q, opt):
                 print('     %08x %-6s %s' % (a, kind, text))
 
 
-def c_asm(q, opt):
+def c_asm(q, opt, short=False):
     start, top = int(opt.get('from', '0'), 16), int(opt.get('max', 400))
     for mi in each(q):
         print('  ', method(mi), signature(mi))
-        n = 0
-        for x in insns(S.method_addr[mi]) if S.method_addr.get(mi) else ():
-            if x.address < start:
-                continue
-            if n >= top:
-                print('     ... more: --from=%x' % x.address)
-                break
-            n += 1
+        va = S.method_addr.get(mi)
+        code, field = (list(insns(va)), fields(va, mi)) if va else ([], {})
+        code = [x for x in (plain(code) if short else code) if x.address >= start]
+        for x in code[:top]:
             t = note(x)
-            print('     %08x %-7s %-36s %s' % (x.address, x.mnemonic, x.op_str, ' '.join(t) if t else ''))
+            print(('     %08x %-7s %-36s %s' % (x.address, x.mnemonic, x.op_str.replace('dword ptr ', '') if short else x.op_str,
+                                               ' '.join(t) if t else field.get(x.address, ''))).rstrip())
+        if len(code) > top:
+            print('     ... more: --from=%x' % code[top].address)
+
+
+def c_code(q, opt):
+    c_asm(q, opt, True)
 
 
 def c_callers(q, opt):
@@ -366,6 +520,31 @@ def c_string(q, opt):
         print('   %r: %s' % (lits[i][:120], ', '.join(users(token_globals(lambda k, j: k == 5 and j == i))) or '-'))
     if not hits:
         print('   no literal (the text may come from the localization: search its key)')
+
+
+def c_number(q, opt):
+    value, part, top = float(q.replace(',', '')), opt.get('in', '').lower(), int(opt.get('max', 60))
+    if abs(value) < 128 and value == int(value) and not part:
+        sys.exit('   too common: add --in=<part of a class name>')
+    game = {i for i, t in enumerate(m.types) if t['image'] == 'Assembly-CSharp.dll' and (cls(i).startswith('DarkOrbit.') or '.' not in cls(i))
+            and part in cls(i).lower()}
+    for ti in sorted(game, key=cls):
+        for fi in m.type_fields(ti):
+            v = constant(fi)
+            if type(v) in (int, float) and same(v, value):
+                print('   constant %s.%s' % (cls(ti), m.fields[fi]['name']))
+    starts = [a for a, ms in AT.items() if m.methods[ms[0]]['type'] in game] if part else \
+        {a for a in map(owner, number_places(value)) if a and m.methods[AT[a][0]]['type'] in game}
+    hits = []
+    for a in sorted(starts, key=label):
+        found = [x for x in insns(a) if any(same(v, value) for v in number_in(x))]
+        if found:
+            hits.append('%s: %08x %s %s' % (label(a), found[0].address, found[0].mnemonic, found[0].op_str.replace('dword ptr ', ''))
+                        + (', and %d more' % (len(found) - 1) if len(found) > 1 else ''))
+    for h in hits[:top]:
+        print('   ' + h)
+    if len(hits) > top:
+        print('   ... %d more (--max=N)' % (len(hits) - top))
 
 
 def c_at(q, opt):

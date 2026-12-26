@@ -46,14 +46,14 @@ Things worth knowing here:
 
 - **On crowded maps the client drops moves**: of several `MoveCommand`s for one unit within a frame only the last is played
   (`MoveCommandHandler.Handle` → `InboundVisualStateCoalescer`). The own ship and a move with time 0 are applied at once. The maps are fixed in
-  `CrowdedCombatPreset`: 13, 14, 15, 16, 29 and 482 to 492. A movement bug seen only there may come from this.
+  `CrowdedCombatPreset` (`built-in-values.md`, "Map IDs"). A movement bug seen only there may come from this.
 - **The client does not send everything it is asked to** (`NetConnectionHelper.SendMessage`). While `LoginMode` is on, requests other than
   version, login, repair and channel close wait in `CommandQueue`. While `Hero.IsKilled` is set, all but
   `KillScreenRepairRequest`, `KeepAlive` and `ChannelCloseRequest` are **dropped without a log line**. "The button does nothing" after a
   death can be this flag.
 - **The item catalog is built in**: `ItemDataProvider.Initialize` fills it from the classes `Ammunition`, `Booster`, `Equipment`, `Module`,
   `Recipe`, `Resource` and so on, partly in its own thread. The server cannot change it with a normal message; `Recipes.cs` and
-  `UpgradeLevels.cs` do it from the plugin.
+  `UpgradeLevels.cs` do it from the plugin. More of this kind: `built-in-values.md`.
 
 ## Windows
 

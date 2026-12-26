@@ -15,7 +15,8 @@ Facts, maps and traps are in `docs/reverse-engineering/`. Read `README.md` there
 3. **Look at the server's side.** Is the message sent (`server/logs/gs.log`)? Does the client listen to it at all (`messages.md`), and which message does the window
    wait for (`windows.md`)? Most fixes end
    here, without touching the client.
-4. **Find the method** with `client-map.md` and `python tools/il2cpp/query.py find ... + outline ...`. Read `asm` only at the branch that decides.
+4. **Find the method** with `client-map.md` and `python tools/il2cpp/query.py find ... + outline ...`. Read `code` only at the branch that decides.
+   A wrong number on screen: look in `built-in-values.md`, then `query.py number <value>`.
    No client: `static-analysis.md`, "Setup". If the user does not want the download, say what stays a guess.
 5. **Choose the place of the fix** with the list "Where to fix it" in `README.md`. The server comes before the plugin.
 6. **Plugin only:** go through the checklist in `plugin.md` before writing (merged? inlined? async? 2D/3D twin?), then build and check the log.

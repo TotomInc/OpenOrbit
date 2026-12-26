@@ -4,10 +4,11 @@ Usage (the client folder in OO_CLIENT, as for query.py; not with -I):  python to
 Prints what the documents say and the client does not (or no longer), and the plugin targets that need a look:
   windows.md      the table (renew it with windows.py --write)
   messages.md     the lists of ignored messages, and of requests that the client never creates
+  built-in-values.md  the bold numbers: each has to be in the code or in a constant of a class or method named in the same table row
   every document  `Class.Member` and `...System`, `...Handler`, `...Component` names that do not exist in the client
   the plugin      targets of a patch that are missing, merged with other methods, or have no direct caller
 The exit code is 1 while a document is wrong. The plugin part is only a hint: a handler never has a direct caller.
-It does not read prose: check the claims in client-map.md with query.py, then set the version in "Checked against client **...**".
+It does not read prose: check the claims in client-map.md and built-in-values.md with query.py, then set the version in "Checked against client **...**".
 """
 import glob, os, re, sys
 
@@ -33,7 +34,7 @@ def names_in(text):
     """(class, member or '') of the names in backticks."""
     out = set()
     for quoted in re.findall(r'`([^`\n]+)`', text):
-        out |= {(c, x) for c, x in re.findall(r'(?<![\w.>])([A-Z]\w+)(?:\.(\w+))?', quoted) if not EXAMPLES.match(c)}
+        out |= {(c, x) for c, x in re.findall(r'(?<![\w.>])([A-Z]\w+)(?:\.(\.?\w+))?', quoted) if not EXAMPLES.match(c)}
     return out
 
 
@@ -112,6 +113,42 @@ def unknown_names(Q, text):
     return bad
 
 
+def bold_numbers(row):
+    """The numbers in bold: **1,500**, **0.05**. The sign is not compared: y is negative in the client."""
+    return [float(n.replace(',', '')) for n in re.findall(r'\*\*(\d[\d,]*(?:\.\d+)?)\*\*', row)]
+
+
+def numbers_of(Q, c, member):
+    """The numbers in Class.Method with its lambdas and async part, or in a constant; for a class: its constants and static constructor."""
+    out = set()
+    for ti in Q.types(c):
+        constants = {Q.m.fields[f]['name']: Q.constant(f) for f in Q.m.type_fields(ti)}
+        out |= {v for n, v in constants.items() if type(v) in (int, float) and (not member or n == member)}
+        t, todo = Q.m.types[ti], []
+        for k in Q.m.type_methods(ti):
+            if Q.m.methods[k]['name'] in (member or '.cctor', 'get_' + member):
+                todo.append(k)
+        for n in Q.m.nested[t['nestedStart']:t['nestedStart'] + t['nested_count']] if member else ():
+            inside = Q.m.types[n]['name'].startswith('<%s>d__' % member)
+            todo += [k for k in Q.m.type_methods(n) if inside or Q.m.methods[k]['name'].startswith('<%s>' % member)]
+        for va in filter(None, map(Q.S.method_addr.get, todo)):
+            for x in Q.insns(va):
+                out |= Q.number_in(x)
+    return out
+
+
+def wrong_values(Q, text):
+    """The table rows of built-in-values.md with a bold number that the named code does not contain."""
+    bad = []
+    for row in re.findall(r'(?m)^\|.*\|$', text):
+        want = bold_numbers(row)
+        have = set().union(*(numbers_of(Q, c, x) for c, x in names_in(row))) if want else ()
+        missing = [n for n in want if not any(Q.same(n, abs(v)) for v in have)]
+        if missing:
+            bad.append('%s: %s' % (row.split('|')[1].strip(), ', '.join('%g' % n for n in missing)))
+    return bad
+
+
 def main():
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import query as Q
@@ -132,6 +169,9 @@ def main():
         wrong += len(bad)
         if bad:
             print('%s, not in the client: %s' % (os.path.basename(p), ', '.join(bad)))
+    for row in wrong_values(Q, read(DOCS, 'built-in-values.md')):
+        wrong += 1
+        print('built-in-values.md, number not in the named code: ' + row)
     import windows
     now = windows.from_client(Q)
     if windows.split(read(DOCS, 'windows.md'))[1] != windows.markdown(now):
